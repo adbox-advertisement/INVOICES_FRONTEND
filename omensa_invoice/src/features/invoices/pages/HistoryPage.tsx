@@ -197,10 +197,10 @@ export function HistoryPage() {
               </SelectContent>
             </Select>
           </Field>
-          <Field label="From">
+          <Field label="From" className="max-[419px]:col-span-2">
             <Input type="date" value={filters.from ?? ""} max={filters.to} onChange={(event) => update({ from: event.target.value || undefined })} />
           </Field>
-          <Field label="To">
+          <Field label="To" className="max-[419px]:col-span-2">
             <Input type="date" value={filters.to ?? ""} min={filters.from} onChange={(event) => update({ to: event.target.value || undefined })} />
           </Field>
           <Button

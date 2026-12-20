@@ -138,6 +138,23 @@
   input[type="number"] {
     -moz-appearance: textfield;
   }
+
+  /* A date field never pushes past its column. iOS Safari draws its own (wider) date box
+     unless its styling is off; tapping still opens the date picker. */
+  input[type="date"] {
+    min-width: 0;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+  }
 }
 
 /* The printed document lives in #print-root (see InvoiceDocument). Printing shows only that,

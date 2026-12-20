@@ -58,8 +58,8 @@ export function DocumentCard({ draft, change, existing, nextNumber, numberTaken,
           </button>
         ))}
       </div>
-      <div className={cn("grid gap-3", existing ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-[1.1fr_1.2fr_1fr]")}>
-        <Field label="Number" hint={numberHint} className={existing ? undefined : "max-sm:col-span-2"}>
+      <div className={cn("grid gap-3 max-[419px]:grid-cols-1", existing ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-[1.1fr_1.2fr_1fr]")}>
+        <Field label="Number" hint={numberHint} className={existing ? undefined : "min-[420px]:max-sm:col-span-2"}>
           <Input
             id="doc-number"
             inputMode="numeric"
