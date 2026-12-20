@@ -8,13 +8,15 @@ import { canShareFile, useShareKit } from "./hooks"
 import type { ShareKind } from "./types"
 
 /**
- * Sends the document's PDF on WhatsApp from this phone or computer. On a phone the share sheet
- * attaches the file: pick WhatsApp, then the contact. On a computer the PDF is downloaded and the
- * customer's chat opens with the message ready, for the file to be dragged in.
+ * Sends the document's PDF on WhatsApp from this phone or computer. Where the browser can, the
+ * device's share menu takes the file itself: pick WhatsApp, then the contact. Where it can't, the
+ * PDF is downloaded and the customer's chat opens with the message ready, for the file to be
+ * dragged in (WhatsApp's chat links carry text only).
  */
 export function ShareOnWhatsApp({ kind, id, version }: { kind: ShareKind; id: string; version: string }) {
   const { details, file, error, retry } = useShareKit(kind, id, version)
   const ready = Boolean(details && file)
+  const viaShareMenu = canShareFile(file)
 
   const downloadAndOpen = (url: string) => {
     if (!file) return
@@ -34,11 +36,18 @@ export function ShareOnWhatsApp({ kind, id, version }: { kind: ShareKind; id: st
       return
     }
     if (!details || !file) return
-    if (canShareFile(file)) {
-      navigator.share({ files: [file], text: details.message, title: details.fileName }).catch((reason: unknown) => {
-        // Closing the share sheet isn't an error.
+    if (viaShareMenu) {
+      // The file alone: given a file and text together, WhatsApp on iPhones (and some computers)
+      // sends only the text. The message goes on the clipboard instead, to paste as the caption;
+      // copied first, because opening the share menu uses up the tap the clipboard also needs.
+      void navigator.clipboard
+        ?.writeText(details.message)
+        .then(() => toast("Message copied", { description: "Paste it as the PDF's caption in WhatsApp if you like.", duration: 10_000 }))
+        .catch(() => undefined)
+      navigator.share({ files: [file] }).catch((reason: unknown) => {
+        // Closing the share menu isn't an error.
         if (reason instanceof DOMException && reason.name === "AbortError") return
-        toast.error("The share sheet didn't open. Use Download PDF and attach it in WhatsApp.")
+        toast.error("The share menu didn't open. Use Download PDF and attach it in WhatsApp.")
       })
       return
     }
@@ -53,7 +62,15 @@ export function ShareOnWhatsApp({ kind, id, version }: { kind: ShareKind; id: st
         onClick={share}
         disabled={!ready && !error}
         aria-label="Share on WhatsApp"
-        title={ready ? "Send the PDF on WhatsApp" : error ? "Try again" : "Preparing the PDF…"}
+        title={
+          error
+            ? "Try again"
+            : !ready
+              ? "Preparing the PDF…"
+              : viaShareMenu
+                ? "Send the PDF: pick WhatsApp in the share menu, then the contact"
+                : "Download the PDF and open the WhatsApp chat to attach it"
+        }
         className="rounded-r-none border-r-0 border-success/40 text-success hover:bg-success-soft"
       >
         {error ? (

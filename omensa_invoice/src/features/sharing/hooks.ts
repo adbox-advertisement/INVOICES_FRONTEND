@@ -35,15 +35,15 @@ export function useShareKit(kind: ShareKind, id: string, version: string) {
 }
 
 /**
- * Phones and tablets attach the PDF through their share sheet, which lists WhatsApp and then its
- * contacts. A computer's share menu often has no WhatsApp, so there the PDF is downloaded and the
- * WhatsApp chat opened beside it.
+ * Whether this browser can hand the PDF itself to the device's share menu: every phone, and
+ * computers with Safari, Edge or Chrome on Windows and macOS. WhatsApp then receives the file
+ * directly (the app on a phone, the desktop app on a computer). Elsewhere the PDF is downloaded
+ * and the WhatsApp chat opened beside it.
  */
 export function canShareFile(file: File | null) {
   if (!file || typeof navigator.canShare !== "function") return false
-  const touch = window.matchMedia("(pointer: coarse)").matches
   try {
-    return touch && navigator.canShare({ files: [file] })
+    return navigator.canShare({ files: [file] })
   } catch {
     return false
   }
