@@ -1,16 +1,17 @@
 import { Plus, X } from "lucide-react"
-import { useState, type KeyboardEvent, type ReactNode } from "react"
+import { type KeyboardEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Field, SectionLabel } from "@/components/ui/field"
 import { Input, Textarea } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useCustomerSuggestions, useProductSuggestions } from "@/features/catalogue"
+import { useCustomerSuggestions, type Product } from "@/features/catalogue"
 import { addDays, formatDate } from "@/lib/dates"
 import { formatCedis, formatGHS, formatQuantity, cedisToPesewas, lineAmount } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { draftTotals, filledItems, newItem, renameSignatory, type Draft, type DraftItem } from "../lib/draft"
 import type { Invoice } from "../types"
+import { ItemDescriptionField } from "./ItemDescriptionField"
 
 type Change = (recipe: (current: Draft) => Draft) => void
 
@@ -49,7 +50,7 @@ export function DocumentCard({ draft, change, existing, nextNumber, numberTaken,
             aria-pressed={draft.type === type}
             onClick={() => change((d) => ({ ...d, type }))}
             className={cn(
-              "h-9 rounded-lg text-[13px] font-extrabold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30",
+              "h-9 rounded-lg text-[13px] font-extrabold outline-none transition-colors max-sm:h-10 focus-visible:ring-3 focus-visible:ring-ring/30",
               draft.type === type ? "bg-card text-brand-text shadow-card" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -110,7 +111,7 @@ export function PartiesCard({ draft, change, problemField }: { draft: Draft; cha
     <EditorCard title="Billed to" aside={draft.customer.id ? "Saved customer" : draft.customer.name.trim() ? "New customer" : undefined}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Customer name">
-          <Input id="customer-name" list="omx-customers" autoComplete="off" value={draft.customer.name} placeholder="e.g. Samasila" aria-invalid={invalid(problemField, "customer-name")} onChange={(event) => setName(event.target.value)} />
+          <Input id="customer-name" list="omx-customers" autoComplete="off" value={draft.customer.name} placeholder="e.g. Ghana Water Company Limited" aria-invalid={invalid(problemField, "customer-name")} onChange={(event) => setName(event.target.value)} />
           <datalist id="omx-customers">
             {customers.map((customer) => (
               <option key={customer.id} value={customer.name}>
@@ -131,21 +132,14 @@ export function PartiesCard({ draft, change, problemField }: { draft: Draft; cha
 }
 
 export function ItemsCard({ draft, change, problemField }: { draft: Draft; change: Change; problemField: string | null }) {
-  const [activeKey, setActiveKey] = useState<string | null>(null)
-  const activeTerm = draft.items.find((item) => item.key === activeKey)?.description ?? ""
-  const suggestions = useProductSuggestions(activeTerm)
-  const products = suggestions.data ?? []
   const count = filledItems(draft).length
 
   const setItem = (key: string, patch: Partial<DraftItem>) =>
     change((d) => ({ ...d, items: d.items.map((item) => (item.key === key ? { ...item, ...patch } : item)) }))
 
-  const setDescription = (item: DraftItem, description: string) => {
-    // Picking a catalogue product fills in the last price it was sold at, if no price is typed yet.
-    const match = products.find((product) => product.name.toLowerCase() === description.trim().toLowerCase())
-    const price = !item.price && match?.unitPricePesewas ? String(match.unitPricePesewas / 100) : item.price
-    setItem(item.key, { description, price })
-  }
+  // Picking a catalogue product fills in the last price it was sold at, if no price is typed yet.
+  const pickProduct = (item: DraftItem, product: Product) =>
+    setItem(item.key, { description: product.name, price: !item.price && product.unitPricePesewas ? String(product.unitPricePesewas / 100) : item.price })
 
   const addItem = () => {
     const item = newItem()
@@ -156,70 +150,84 @@ export function ItemsCard({ draft, change, problemField }: { draft: Draft; chang
   const removeItem = (key: string) => change((d) => ({ ...d, items: d.items.length > 1 ? d.items.filter((item) => item.key !== key) : [newItem()] }))
 
   // Enter moves down the list, adding a line at the end, as the paper book fills.
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>, index: number) => {
-    if (event.key !== "Enter") return
-    event.preventDefault()
+  const nextLine = (index: number) => {
     const next = draft.items[index + 1]
     if (next) document.getElementById(`item-desc-${next.key}`)?.focus()
     else addItem()
   }
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>, index: number) => {
+    if (event.key !== "Enter") return
+    event.preventDefault()
+    nextLine(index)
+  }
+
+  const mobileLabel = "text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-subtle sm:hidden"
 
   return (
     <EditorCard title="Items" aside={`${count} item${count === 1 ? "" : "s"}`}>
-      <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_64px_92px_84px_32px] gap-2 px-0.5 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-subtle max-sm:hidden">
+      <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_56px_84px_92px_28px] gap-1.5 px-0.5 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-subtle max-sm:hidden">
         <span>Description</span>
         <span className="text-right">Qty</span>
         <span className="text-right">Unit price</span>
         <span className="text-right">Amount</span>
         <span />
       </div>
-      <ol className="grid gap-2">
+      <ol className="grid gap-2 max-sm:gap-3">
         {draft.items.map((item, index) => {
           const amount = lineAmount(parseFloat(item.quantity) || 0, cedisToPesewas(item.price))
           return (
-            <li key={item.key} className="grid grid-cols-[minmax(0,1fr)_64px_92px_84px_32px] items-center gap-2 max-sm:grid-cols-3 max-sm:rounded-xl max-sm:border max-sm:border-border max-sm:p-2.5">
-              <Input
+            <li
+              key={item.key}
+              className="grid grid-cols-[minmax(0,1fr)_56px_84px_92px_28px] items-start gap-1.5 max-sm:gap-x-2 max-sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_auto] max-sm:gap-y-2.5 max-sm:rounded-xl max-sm:border max-sm:border-border max-sm:bg-muted/40 max-sm:p-3"
+            >
+              <ItemDescriptionField
                 id={`item-desc-${item.key}`}
-                list="omx-products"
-                autoComplete="off"
                 value={item.description}
-                placeholder="Item description"
-                aria-label={`Item ${index + 1} description`}
-                aria-invalid={invalid(problemField, `item-desc-${item.key}`)}
-                onFocus={() => setActiveKey(item.key)}
-                onChange={(event) => setDescription(item, event.target.value)}
-                onKeyDown={(event) => onKeyDown(event, index)}
-                className="h-9 max-sm:col-span-3"
+                label={`Item ${index + 1} description`}
+                invalid={invalid(problemField, `item-desc-${item.key}`)}
+                onChange={(description) => setItem(item.key, { description })}
+                onPick={(product) => pickProduct(item, product)}
+                onEnter={() => nextLine(index)}
+                className="max-sm:col-span-3 max-sm:row-start-1"
               />
-              <Input
-                id={`item-qty-${item.key}`}
-                inputMode="decimal"
-                value={item.quantity}
-                aria-label={`Item ${index + 1} quantity`}
-                aria-invalid={invalid(problemField, `item-qty-${item.key}`)}
-                onChange={(event) => setItem(item.key, { quantity: event.target.value.replace(/[^\d.]/g, "") })}
-                onKeyDown={(event) => onKeyDown(event, index)}
-                className="h-9 px-2 text-right tabular-nums"
-              />
-              <Input
-                id={`item-price-${item.key}`}
-                inputMode="decimal"
-                value={item.price}
-                placeholder="0.00"
-                aria-label={`Item ${index + 1} unit price in cedis`}
-                aria-invalid={invalid(problemField, `item-price-${item.key}`)}
-                onChange={(event) => setItem(item.key, { price: event.target.value.replace(/[^\d.]/g, "") })}
-                onKeyDown={(event) => onKeyDown(event, index)}
-                className="h-9 px-2 text-right tabular-nums"
-              />
-              <output aria-label={`Item ${index + 1} amount`} className="truncate text-right text-[13px] font-extrabold tabular-nums max-sm:col-span-2">
-                {formatCedis(amount)}
-              </output>
+              <label className="grid gap-1 max-sm:row-start-2">
+                <span className={mobileLabel}>Qty</span>
+                <Input
+                  id={`item-qty-${item.key}`}
+                  inputMode="decimal"
+                  value={item.quantity}
+                  aria-label={`Item ${index + 1} quantity`}
+                  aria-invalid={invalid(problemField, `item-qty-${item.key}`)}
+                  onChange={(event) => setItem(item.key, { quantity: event.target.value.replace(/[^\d.]/g, "") })}
+                  onKeyDown={(event) => onKeyDown(event, index)}
+                  className="h-9 px-2 text-right tabular-nums max-sm:h-11"
+                />
+              </label>
+              <label className="grid gap-1 max-sm:row-start-2">
+                <span className={mobileLabel}>Unit price</span>
+                <Input
+                  id={`item-price-${item.key}`}
+                  inputMode="decimal"
+                  value={item.price}
+                  placeholder="0.00"
+                  aria-label={`Item ${index + 1} unit price in cedis`}
+                  aria-invalid={invalid(problemField, `item-price-${item.key}`)}
+                  onChange={(event) => setItem(item.key, { price: event.target.value.replace(/[^\d.]/g, "") })}
+                  onKeyDown={(event) => onKeyDown(event, index)}
+                  className="h-9 px-2 text-right tabular-nums max-sm:h-11"
+                />
+              </label>
+              <div className="grid gap-1 text-right max-sm:col-span-2 max-sm:row-start-2">
+                <span className={mobileLabel}>Amount</span>
+                <output aria-label={`Item ${index + 1} amount`} className="truncate text-[13px] font-extrabold leading-9 tabular-nums max-sm:text-[15px] max-sm:leading-11">
+                  {formatCedis(amount)}
+                </output>
+              </div>
               <button
                 type="button"
                 onClick={() => removeItem(item.key)}
                 aria-label={`Remove item ${index + 1}`}
-                className="flex size-8 items-center justify-center rounded-md text-subtle outline-none hover:bg-brand-soft hover:text-brand-text focus-visible:ring-3 focus-visible:ring-ring/30 max-sm:justify-self-end"
+                className="mt-1 flex size-7 items-center justify-center rounded-md text-subtle outline-none hover:bg-brand-soft hover:text-brand-text focus-visible:ring-3 focus-visible:ring-ring/30 max-sm:col-start-4 max-sm:row-start-1 max-sm:mt-0 max-sm:size-11"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -227,14 +235,7 @@ export function ItemsCard({ draft, change, problemField }: { draft: Draft; chang
           )
         })}
       </ol>
-      <datalist id="omx-products">
-        {products.map((product) => (
-          <option key={product.id} value={product.name}>
-            {product.unitPricePesewas ? `Last sold at ${formatGHS(product.unitPricePesewas)}` : ""}
-          </option>
-        ))}
-      </datalist>
-      <Button variant="outline" onClick={addItem} className="w-full border-dashed text-muted-foreground">
+      <Button variant="outline" onClick={addItem} className="w-full border-dashed text-muted-foreground max-sm:h-11">
         <Plus aria-hidden="true" /> Add item
       </Button>
     </EditorCard>

@@ -56,6 +56,10 @@ export const invoiceSchema = z.object({
   notes: z.string().nullable(),
   preparedBy: signatorySchema,
   authorisedBy: signatorySchema,
+  /** What its receipts add up to, what is left to receive, and how many there are. */
+  receivedPesewas: z.number().default(0),
+  balancePesewas: z.number().optional(),
+  receiptCount: z.number().default(0),
 })
 
 export const invoicePageSchema = z.object({
@@ -64,12 +68,18 @@ export const invoicePageSchema = z.object({
   pageSize: z.number(),
   total: z.number(),
   /** Over every invoice matching the filters (not just this page); void ones left out. */
-  summary: z.object({ totalPesewas: z.number(), paidPesewas: z.number(), unpaidPesewas: z.number() }),
+  summary: z.object({
+    totalPesewas: z.number(),
+    paidPesewas: z.number(),
+    unpaidPesewas: z.number(),
+    /** Unpaid, less part payments already received against it. */
+    outstandingPesewas: z.number().optional(),
+  }),
 })
 
 export const invoiceEventSchema = z.object({
   id: z.string(),
-  type: z.enum(["CREATED", "UPDATED", "MARKED_PAID", "MARKED_UNPAID", "VOIDED"]),
+  type: z.enum(["CREATED", "UPDATED", "MARKED_PAID", "MARKED_UNPAID", "VOIDED", "RECEIPT_ISSUED", "RECEIPT_VOIDED"]),
   actor: z.object({ id: z.string(), name: z.string() }).nullable(),
   changes: z.unknown().nullable(),
   createdAt: z.string(),

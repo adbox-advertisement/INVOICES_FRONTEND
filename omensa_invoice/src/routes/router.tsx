@@ -4,6 +4,8 @@ import { RouteErrorPage } from "@/components/feedback/RouteErrorPage"
 import { authRoutes } from "@/features/auth"
 import { dashboardRoutes } from "@/features/dashboard"
 import { invoiceRoutes } from "@/features/invoices"
+import { receiptRoutes } from "@/features/receipts"
+import { staffRoutes } from "@/features/staff"
 import { AppLayout } from "@/layouts/AppLayout"
 import { redirectHome, requireSession } from "./guards"
 import { APP_ROUTES } from "./paths"
@@ -21,7 +23,7 @@ export function createAppRouter() {
           loader: requireSession,
           shouldRevalidate: () => true,
           ErrorBoundary: RouteErrorPage,
-          children: [...dashboardRoutes, ...invoiceRoutes, { path: "*", Component: () => <RouteErrorPage notFound /> }],
+          children: [...dashboardRoutes, ...invoiceRoutes, ...receiptRoutes, ...staffRoutes, { path: "*", Component: () => <RouteErrorPage notFound /> }],
         },
       ],
     },

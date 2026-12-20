@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { ChevronsUpDown, LogOut, Monitor, Moon, Sun } from "lucide-react"
+import { ChevronsUpDown, LogOut, Monitor, Moon, PenLine, Sun } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { logout, useCurrentUser } from "@/features/auth"
@@ -57,6 +57,10 @@ export function UserMenu() {
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => navigate(APP_ROUTES.staff)}>
+          <PenLine aria-hidden="true" />
+          {user.data?.role === "ADMIN" ? "Staff & signatures" : "My signature"}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void signOut()}>
           <LogOut aria-hidden="true" />
           Sign out

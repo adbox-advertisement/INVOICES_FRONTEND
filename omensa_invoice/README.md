@@ -43,13 +43,27 @@ The dev server sends `/api` to `http://localhost:3000`. To use another server, s
   month over six months; invoices awaiting payment; recent documents; and the product range,
   each opening the documents that sold it.
 - **New invoice / New pro forma**: the editor with a live A4 preview. Numbers come from the one
-  shared series (or are typed to match a paper book), customers and products are suggested as
-  you type, and a product fills in the last price it was sold at. Save, or save and print.
+  shared series (or are typed to match a paper book), customers are suggested as you type, and
+  each item's description suggests from the catalogue (the diary's range, Omensa's supplier items
+  and every description invoiced): words in any order, "160 flange" or "2 1/2 gi", best matches
+  first, by keyboard or touch. A product fills in the last price it was sold at. Long
+  descriptions wrap so they can be read in full. Save, or save and print.
   Unsaved changes are never lost to a stray click.
 - **Register** (`/invoices`): search by number, customer, phone or item; filter by type, status
   and period; totals for whatever is shown; CSV export.
-- **A document**: print or save as PDF, mark paid or unpaid, convert a pro forma to an invoice,
-  duplicate, void (admins), and its history of who did what.
+- **A document**: print or save as PDF, record a payment, convert a pro forma to an invoice,
+  duplicate, void (admins), its payments, and its history of who did what.
+- **Official receipts** (`/receipts`): "Record payment" on an invoice takes all of its balance or
+  part, by cash, Mobile Money, bank transfer or cheque, and issues a numbered receipt that prints
+  on A5 (half an A4 sheet) in the invoice's letterhead. The invoice is marked paid once its
+  receipts cover it. The register searches receipt and invoice numbers, customers and references,
+  with the total received; admins can void a receipt.
+- **Staff & signatures** (`/staff`, admins): add staff, correct their details, upload or replace
+  each person's signature (a photo or scan is cropped, cleaned to a transparent background and
+  sized for the backend), and choose who authorises new invoices. Someone who only signs can be
+  kept as a "signatory only" who can't sign in. Signatures live with each account in the
+  database, so they print on invoices and receipts wherever the app is opened. Staff manage
+  their own signature from the menu.
 
 ## Conventions
 
@@ -58,12 +72,17 @@ The dev server sends `/api` to `http://localhost:3000`. To use another server, s
 - Dates are calendar days, `"2026-10-20"`.
 - Layered data flow, as in the AdBox dashboard: axios client (`src/api`) → feature `api.ts`
   (responses checked with zod) → TanStack Query hooks (`hooks.ts`) → pages and components.
-- Feature folders under `src/features/` (`auth`, `dashboard`, `invoices`, `catalogue`,
-  `settings`), each exporting its public pieces from `index.ts`. Shared UI is in
+- Feature folders under `src/features/` (`auth`, `dashboard`, `invoices`, `receipts`,
+  `catalogue`, `settings`), each exporting its public pieces from `index.ts`. Shared UI is in
   `src/components/ui`, the shell in `src/components/layout` and `src/layouts`.
-- The printed document is `src/features/invoices/document/`. Its stylesheet is the one from
-  `Omensa-Invoice.html`, scoped to `.omx-doc`; items flow over as many A4 sheets as they need,
-  and printing shows only the document.
+- The printed documents are `src/features/invoices/document/` (A4) and
+  `src/features/receipts/document/` (A5 landscape); `src/components/print/` scales their preview
+  and renders the copy a print shows, with its page size.
+- The invoice's stylesheet is the one from `Omensa-Invoice.html`, scoped to `.omx-doc`; items
+  flow over as many A4 sheets as they need, and printing shows only the document.
+- Works on phones: every screen fits a 360 px screen without sideways scrolling, touch targets
+  are at least 40 px, fields use 16 px text (so iOS doesn't zoom in), and the editor switches
+  between form and preview.
 - Brand: Omensa red `#C10B0B` and ink `#1A1A18` on warm neutrals, Montserrat, light and dark
   themes (`src/styles/index.css`). The logo is vector (`src/components/brand/OmensaLogo.tsx`);
   product photos come from the Omensa diary (`src/assets/products/`).

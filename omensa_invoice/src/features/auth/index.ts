@@ -1,4 +1,6 @@
 export { authRoutes } from "./routes"
 export { logout } from "./api"
+export { currentUserKey } from "./hooks"
 export { useCurrentUser } from "./hooks"
+export { userSchema } from "./types"
 export type { User } from "./types"

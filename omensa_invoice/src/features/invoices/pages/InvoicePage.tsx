@@ -1,4 +1,4 @@
-import { ArrowLeft, Ban, CheckCircle2, Copy, FileCheck2, History, MoreHorizontal, Pencil, Printer, RotateCcw } from "lucide-react"
+import { ArrowLeft, Ban, CheckCircle2, Copy, FileCheck2, HandCoins, History, MoreHorizontal, Pencil, Printer, RotateCcw } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Field } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/input"
 import { useCurrentUser } from "@/features/auth"
+import { METHOD_LABEL, RecordPaymentDialog, useReceipts } from "@/features/receipts"
 import { useSettings } from "@/features/settings"
 import { formatDate, formatDateTime, today } from "@/lib/dates"
 import { formatGHS } from "@/lib/money"
@@ -58,11 +59,17 @@ function InvoiceView({ invoice, settings }: { invoice: Invoice; settings: NonNul
   const user = useCurrentUser()
   const setStatus = useSetInvoiceStatus(invoice.id)
   const [voidOpen, setVoidOpen] = useState(false)
+  // A "Record payment" link from the register opens the dialog straight away (?pay=1).
+  const [payOpen, setPayOpen] = useState(() => params.get("pay") === "1")
   const label = `${TYPE_LABEL[invoice.type]} ${invoice.numberFormatted}`
   const title = documentTitle(invoice)
   const isVoid = invoice.status === "VOID"
   const isAdmin = user.data?.role === "ADMIN"
   const expired = invoice.type === "PROFORMA" && invoice.validUntil !== null && invoice.validUntil < today()
+  const balance = invoice.balancePesewas ?? invoice.totalPesewas - invoice.receivedPesewas
+  const canPay = !isVoid && invoice.type === "INVOICE" && balance > 0
+  // Once an invoice has receipts, they decide whether it's paid (the server refuses a manual change).
+  const byReceipts = invoice.receiptCount > 0
 
   usePrintTitle(title)
   useEffect(() => {
@@ -81,6 +88,11 @@ function InvoiceView({ invoice, settings }: { invoice: Invoice; settings: NonNul
     return () => window.clearTimeout(timer)
   }, [params, setParams])
 
+  useEffect(() => {
+    if (params.get("pay") !== "1") return
+    setParams((current) => { const next = new URLSearchParams(current); next.delete("pay"); return next }, { replace: true })
+  }, [params, setParams])
+
   const changeStatus = (status: "PAID" | "UNPAID") =>
     setStatus.mutate(status, {
       onSuccess: () => toast.success(`${label} marked ${status === "PAID" ? "paid" : "unpaid"}`),
@@ -91,7 +103,7 @@ function InvoiceView({ invoice, settings }: { invoice: Invoice; settings: NonNul
     <div className="grid gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <Link to={APP_ROUTES.history} className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-bold text-muted-foreground outline-none hover:text-foreground focus-visible:underline">
+          <Link to={APP_ROUTES.history} className="mb-1 -ml-1 inline-flex min-h-10 px-1 items-center gap-1.5 text-[13px] font-bold text-muted-foreground outline-none hover:text-foreground focus-visible:underline">
             <ArrowLeft className="size-4" aria-hidden="true" /> Register
           </Link>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -113,16 +125,15 @@ function InvoiceView({ invoice, settings }: { invoice: Invoice; settings: NonNul
               </Link>
             </Button>
           ) : null}
-          {!isVoid && invoice.type === "INVOICE" ? (
-            invoice.status === "PAID" ? (
-              <Button variant="outline" disabled={setStatus.isPending} onClick={() => changeStatus("UNPAID")}>
-                <RotateCcw aria-hidden="true" /> Mark unpaid
-              </Button>
-            ) : (
-              <Button variant="outline" disabled={setStatus.isPending} onClick={() => changeStatus("PAID")} className="border-success/40 text-success hover:bg-success-soft">
-                <CheckCircle2 aria-hidden="true" /> Mark paid
-              </Button>
-            )
+          {canPay ? (
+            <Button variant="outline" onClick={() => setPayOpen(true)} className="border-success/40 text-success hover:bg-success-soft">
+              <HandCoins aria-hidden="true" /> Record payment
+            </Button>
+          ) : null}
+          {!isVoid && invoice.type === "INVOICE" && invoice.status === "PAID" && !byReceipts ? (
+            <Button variant="outline" disabled={setStatus.isPending} onClick={() => changeStatus("UNPAID")}>
+              <RotateCcw aria-hidden="true" /> Mark unpaid
+            </Button>
           ) : null}
           {!isVoid && invoice.type === "PROFORMA" ? (
             <Button variant="ink" asChild>
@@ -144,6 +155,11 @@ function InvoiceView({ invoice, settings }: { invoice: Invoice; settings: NonNul
               <DropdownMenuItem onSelect={() => navigate(`${APP_ROUTES.newInvoice}?type=${invoice.type}&from=${invoice.id}`)}>
                 <Copy aria-hidden="true" /> Duplicate as new {invoice.type === "PROFORMA" ? "pro forma" : "invoice"}
               </DropdownMenuItem>
+              {invoice.type === "INVOICE" && !isVoid && invoice.status === "UNPAID" && !byReceipts ? (
+                <DropdownMenuItem disabled={setStatus.isPending} onSelect={() => changeStatus("PAID")}>
+                  <CheckCircle2 aria-hidden="true" /> Mark paid without a receipt
+                </DropdownMenuItem>
+              ) : null}
               {invoice.type === "PROFORMA" && !isVoid && invoice.status !== "PAID" ? (
                 <DropdownMenuItem onSelect={() => changeStatus("PAID")}>
                   <CheckCircle2 aria-hidden="true" /> Mark paid
@@ -176,16 +192,18 @@ function InvoiceView({ invoice, settings }: { invoice: Invoice; settings: NonNul
       ) : null}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="rounded-2xl bg-[#E6E4E1] p-4 dark:bg-[#0C0B0B] sm:p-8">
+        <div className="rounded-2xl bg-[#E6E4E1] p-3 dark:bg-[#0C0B0B] max-xl:order-2 sm:p-8">
           <InvoiceDocument doc={invoiceToDocument(invoice)} settings={settings} printable className="mx-auto max-w-[820px]" />
         </div>
-        <div className="grid gap-4 xl:sticky xl:top-6">
+        <div className="grid gap-4 max-xl:order-1 xl:sticky xl:top-6">
           <Details invoice={invoice} />
+          {invoice.type === "INVOICE" ? <Payments invoice={invoice} canPay={canPay} onPay={() => setPayOpen(true)} /> : null}
           <Activity invoiceId={invoice.id} />
         </div>
       </div>
 
       {isAdmin ? <VoidDialog invoice={invoice} open={voidOpen} onOpenChange={setVoidOpen} /> : null}
+      {canPay ? <RecordPaymentDialog invoice={{ ...invoice, balancePesewas: balance }} open={payOpen} onOpenChange={setPayOpen} /> : null}
     </div>
   )
 }
@@ -199,10 +217,18 @@ function Notice({ tone, children }: { tone: "void" | "warn"; children: ReactNode
 }
 
 function Details({ invoice }: { invoice: Invoice }) {
+  // Part-paid: what is still owed leads, with the invoice total under it.
+  const partPaid = invoice.status === "UNPAID" && invoice.receivedPesewas > 0
   const rows: Array<[string, ReactNode]> = [
     ["Issued", formatDate(invoice.issueDate)],
     ...(invoice.type === "PROFORMA" ? [["Valid until", formatDate(invoice.validUntil)] as [string, ReactNode]] : []),
     ...(invoice.paidAt && invoice.status === "PAID" ? [["Paid", formatDateTime(invoice.paidAt)] as [string, ReactNode]] : []),
+    ...(invoice.type === "INVOICE" && invoice.status !== "VOID"
+      ? ([
+          ["Received", formatGHS(invoice.receivedPesewas)],
+          ["Balance", <span key="balance" className={invoice.totalPesewas - invoice.receivedPesewas > 0 ? "text-brand-text" : "text-success"}>{invoice.totalPesewas - invoice.receivedPesewas > 0 ? formatGHS(invoice.totalPesewas - invoice.receivedPesewas) : "Nil"}</span>],
+        ] as Array<[string, ReactNode]>)
+      : []),
     ["Items", String(invoice.items.length)],
     ["Prepared by", invoice.preparedBy?.name || "—"],
     ["Authorised by", invoice.authorisedBy?.name || "—"],
@@ -210,8 +236,11 @@ function Details({ invoice }: { invoice: Invoice }) {
   return (
     <Card className="overflow-hidden">
       <div className="bg-ink px-5 py-4 text-white">
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-white/55">{invoice.status === "PAID" ? "Amount paid" : "Amount due"}</p>
-        <p className={cn("mt-1 text-[26px] font-black tabular-nums", invoice.status === "VOID" && "line-through opacity-60")}>{formatGHS(invoice.totalPesewas)}</p>
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-white/55">{invoice.status === "PAID" ? "Amount paid" : partPaid ? "Balance due" : "Amount due"}</p>
+        <p className={cn("mt-1 text-[26px] font-black tabular-nums", invoice.status === "VOID" && "line-through opacity-60")}>
+          {formatGHS(partPaid ? invoice.totalPesewas - invoice.receivedPesewas : invoice.totalPesewas)}
+        </p>
+        {partPaid ? <p className="text-xs font-semibold text-white/60 tabular-nums">of {formatGHS(invoice.totalPesewas)} · {formatGHS(invoice.receivedPesewas)} received</p> : null}
       </div>
       <div className="grid gap-4 p-5">
         <div>
@@ -219,7 +248,7 @@ function Details({ invoice }: { invoice: Invoice }) {
           <p className="mt-1 font-extrabold">{invoice.billTo.name}</p>
           {invoice.billTo.phone ? <p className="text-sm text-muted-foreground">{invoice.billTo.phone}</p> : null}
           {invoice.billTo.address ? <p className="whitespace-pre-line text-sm text-muted-foreground">{invoice.billTo.address}</p> : null}
-          <Link to={`${APP_ROUTES.history}?search=${encodeURIComponent(invoice.billTo.name)}`} className="mt-1.5 inline-block text-xs font-bold text-brand-text underline-offset-2 hover:underline">
+          <Link to={`${APP_ROUTES.history}?search=${encodeURIComponent(invoice.billTo.name)}`} className="mt-1 inline-flex min-h-10 items-center text-xs font-bold text-brand-text underline-offset-2 hover:underline sm:min-h-0">
             Their other documents
           </Link>
         </div>
@@ -232,11 +261,56 @@ function Details({ invoice }: { invoice: Invoice }) {
           ))}
         </dl>
         {invoice.sourceId ? (
-          <Link to={APP_ROUTES.invoice(invoice.sourceId)} className="rounded-lg bg-muted px-3 py-2 text-[13px] font-semibold outline-none hover:bg-border/60 focus-visible:ring-3 focus-visible:ring-ring/30">
+          <Link to={APP_ROUTES.invoice(invoice.sourceId)} className="rounded-lg bg-muted px-3 py-2.5 text-[13px] font-semibold outline-none hover:bg-border/60 focus-visible:ring-3 focus-visible:ring-ring/30">
             Copied from an earlier document — open it
           </Link>
         ) : null}
       </div>
+    </Card>
+  )
+}
+
+function Payments({ invoice, canPay, onPay }: { invoice: Invoice; canPay: boolean; onPay: () => void }) {
+  const receipts = useReceipts({ invoiceId: invoice.id, pageSize: 50 })
+  const rows = receipts.data?.data ?? []
+  return (
+    <Card className="p-5">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
+          <HandCoins className="size-4" aria-hidden="true" /> Payments
+        </h2>
+        {canPay ? (
+          <Button size="sm" variant="soft" onClick={onPay}>
+            Record payment
+          </Button>
+        ) : null}
+      </div>
+      {receipts.isError ? (
+        <p className="mt-3 text-sm text-muted-foreground">The receipts couldn't be loaded.</p>
+      ) : !receipts.data ? (
+        <p className="mt-3 text-sm text-muted-foreground">Loading…</p>
+      ) : rows.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {invoice.status === "PAID" ? "Marked paid without a receipt." : "No payment received yet. Record one to issue an official receipt."}
+        </p>
+      ) : (
+        <ul className="mt-3 grid gap-1">
+          {rows.map((receipt) => (
+            <li key={receipt.id}>
+              <Link to={APP_ROUTES.receipt(receipt.id)} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30">
+                <span className="min-w-0 flex-1">
+                  <span className={cn("block text-sm font-extrabold tabular-nums", receipt.status === "VOID" && "text-subtle line-through")}>Receipt {receipt.numberFormatted}</span>
+                  <span className="block truncate text-xs text-subtle">
+                    {formatDate(receipt.receivedOn)} · {METHOD_LABEL[receipt.method]}
+                    {receipt.status === "VOID" ? " · void" : ""}
+                  </span>
+                </span>
+                <span className={cn("text-sm font-extrabold tabular-nums", receipt.status === "VOID" && "text-subtle line-through")}>{formatGHS(receipt.amountPesewas)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   )
 }
@@ -247,6 +321,8 @@ const EVENT_LABEL: Record<InvoiceEvent["type"], string> = {
   MARKED_PAID: "Marked paid",
   MARKED_UNPAID: "Marked unpaid",
   VOIDED: "Voided",
+  RECEIPT_ISSUED: "Payment received",
+  RECEIPT_VOIDED: "Receipt voided",
 }
 
 const FIELD_LABEL: Record<string, string> = {
@@ -287,7 +363,8 @@ function Activity({ invoiceId }: { invoiceId: string }) {
         <ol className="mt-4 grid gap-4">
           {[...events.data].reverse().map((event) => {
             const fields = event.type === "UPDATED" ? changedFields(event.changes) : []
-            const reason = event.type === "VOIDED" ? (event.changes as { reason?: string } | null)?.reason : undefined
+            const receipt = event.type === "RECEIPT_ISSUED" || event.type === "RECEIPT_VOIDED" ? (event.changes as { number?: number; amountPesewas?: number } | null) : null
+            const reason = event.type === "VOIDED" || event.type === "RECEIPT_VOIDED" ? (event.changes as { reason?: string } | null)?.reason : undefined
             return (
               <li key={event.id} className="relative grid grid-cols-[12px_1fr] gap-3">
                 <span aria-hidden="true" className={cn("mt-1.5 size-2.5 rounded-full ring-4 ring-card", event.type === "MARKED_PAID" ? "bg-success" : event.type === "VOIDED" ? "bg-brand" : "bg-subtle")} />
@@ -297,6 +374,12 @@ function Activity({ invoiceId }: { invoiceId: string }) {
                     <span className="font-semibold text-muted-foreground"> by {event.actor?.name ?? "someone"}</span>
                   </p>
                   {fields.length ? <p className="text-xs text-muted-foreground">Changed {fields.join(", ")}</p> : null}
+                  {receipt?.number ? (
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      Receipt {String(receipt.number).padStart(7, "0")}
+                      {receipt.amountPesewas ? ` · ${formatGHS(receipt.amountPesewas)}` : ""}
+                    </p>
+                  ) : null}
                   {reason ? <p className="text-xs text-muted-foreground">“{reason}”</p> : null}
                   <p className="text-xs text-subtle tabular-nums">{formatDateTime(event.createdAt)}</p>
                 </div>

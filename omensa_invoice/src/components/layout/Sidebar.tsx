@@ -2,6 +2,7 @@ import { FilePlus2, FileText } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { OmensaLogo } from "@/components/brand/OmensaLogo"
 import { isNavItemActive, NAV_SECTIONS } from "@/config/navigation"
+import { useCurrentUser } from "@/features/auth"
 import { cn } from "@/lib/utils"
 import { APP_ROUTES } from "@/routes/paths"
 import hdpeFittings from "@/assets/products/hdpe-fittings.jpg"
@@ -11,6 +12,8 @@ import { UserMenu } from "./UserMenu"
 
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname, search } = useLocation()
+  const isAdmin = useCurrentUser().data?.role === "ADMIN"
+  const sections = NAV_SECTIONS.map((section) => ({ ...section, items: section.items.filter((item) => !item.adminOnly || isAdmin) })).filter((section) => section.items.length)
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto border-r border-white/5 bg-ink px-4 pb-4 pt-5 text-white">
       <Link to={APP_ROUTES.dashboard} onClick={onNavigate} className="flex items-end gap-3 rounded-lg px-2 outline-none focus-visible:ring-3 focus-visible:ring-white/30" aria-label="Omensa Invoicing, go to dashboard">
@@ -40,7 +43,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <nav aria-label="Main" className="grid gap-5">
-        {NAV_SECTIONS.map((section, index) => (
+        {sections.map((section, index) => (
           <div key={section.title ?? index} className="grid gap-1">
             {section.title ? <p className="px-3 pb-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-white/40">{section.title}</p> : null}
             {section.items.map((item) => {

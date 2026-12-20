@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
 import { api } from "@/api/client"
 
-// A user's signature (PNG) as a data URL, for the editor's preview; saved invoices carry their own.
+export const signatureKey = (userId: string | null | undefined) => ["signature", userId ?? null] as const
+
+/** A user's signature (PNG) as a data URL, or null when they have none. Saved invoices carry their own. */
 async function fetchSignature(userId: string, signal?: AbortSignal) {
   try {
     const { data } = await api.get<Blob>(`/users/${userId}/signature`, { responseType: "blob", signal })
@@ -20,7 +22,7 @@ async function fetchSignature(userId: string, signal?: AbortSignal) {
 
 export function useSignature(userId: string | null | undefined) {
   return useQuery({
-    queryKey: ["signature", userId],
+    queryKey: signatureKey(userId),
     queryFn: ({ signal }) => fetchSignature(userId!, signal),
     enabled: Boolean(userId),
     staleTime: 10 * 60_000,

@@ -18,7 +18,7 @@ import { DocumentCard, ItemsCard, PartiesCard, SignOffCard, TotalsCard } from ".
 import { useCreateInvoice, useInvoice, useNextNumber, useUpdateInvoice } from "../hooks"
 import { blankDraft, draftFromInvoice, draftFromSource, draftToDocument, draftToInput, validateDraft, type Draft } from "../lib/draft"
 import { padNumber, TYPE_LABEL } from "../lib/labels"
-import { useSignature } from "../signature"
+import { useSignature } from "@/features/staff"
 import type { Invoice, InvoiceType } from "../types"
 
 /** /invoices/new?type=INVOICE|PROFORMA[&from=<id>]: a blank form, or a copy of another document. */
@@ -183,51 +183,59 @@ function InvoiceEditor({ initial, settings, existing, source }: { initial: Draft
 
   return (
     <div className="flex min-h-[calc(100svh-3.5rem)] flex-col lg:min-h-svh">
-      <div className="sticky top-14 z-10 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur sm:px-6 lg:top-0 lg:px-8">
-        <Link to={backTo} aria-label="Back" className="-ml-2 flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30">
+      <div className="sticky top-14 z-20 flex items-center gap-1.5 border-b border-border bg-card/95 px-2.5 py-2.5 backdrop-blur sm:gap-4 sm:px-6 sm:py-3 lg:top-0 lg:px-8">
+        <Link to={backTo} aria-label="Back" className="flex size-9 shrink-0 sm:size-10 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 sm:-ml-2">
           <ArrowLeft className="size-[18px]" aria-hidden="true" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-extrabold tracking-tight">{title}</h1>
-          <p className={cn("flex items-center gap-1.5 text-xs font-bold", dirty ? "text-warning" : existing ? "text-success" : "text-subtle")} role="status">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+          <h1 className="truncate text-[15px] font-extrabold tracking-tight sm:text-lg">{title}</h1>
+          <p className={cn("flex items-center gap-1.5 truncate text-xs font-bold", dirty ? "text-warning" : existing ? "text-success" : "text-subtle")} role="status">
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
             {!existing ? (dirty ? "Not saved yet" : "New · not saved") : dirty ? "Unsaved changes" : "Saved"}
           </p>
         </div>
-        <div role="group" aria-label="View" className="inline-flex rounded-lg border border-border bg-muted p-0.5 xl:hidden">
+        <div role="group" aria-label="View" className="hidden rounded-lg border border-border bg-muted p-0.5 sm:inline-flex xl:hidden">
           {(["edit", "preview"] as const).map((option) => (
             <button
               key={option}
               type="button"
               aria-pressed={view === option}
               onClick={() => setView(option)}
-              className={cn("flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/30", view === option ? "bg-card text-foreground shadow-card" : "text-muted-foreground")}
+              className={cn("flex h-9 items-center gap-1.5 rounded-md px-3 text-[13px] font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/30", view === option ? "bg-card text-foreground shadow-card" : "text-muted-foreground")}
             >
               {option === "edit" ? <PencilLine className="size-3.5" aria-hidden="true" /> : <Eye className="size-3.5" aria-hidden="true" />}
               {option === "edit" ? "Edit" : "Preview"}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => save(true)} disabled={saving} title="Save, then print or save as PDF">
-            <Printer aria-hidden="true" />
-            <span className="max-sm:sr-only">Save &amp; print</span>
-          </Button>
-          <Button onClick={() => save(false)} disabled={saving} title="Save (Ctrl/Cmd + S)">
-            <Save aria-hidden="true" />
-            {saving ? "Saving…" : "Save"}
-          </Button>
-        </div>
+        {/* Phones: one button switches between the form and the preview. */}
+        <Button
+          variant="outline"
+          size="icon"
+          className="shrink-0 max-sm:size-10 sm:hidden"
+          aria-label={view === "edit" ? "Show preview" : "Back to editing"}
+          onClick={() => setView(view === "edit" ? "preview" : "edit")}
+        >
+          {view === "edit" ? <Eye aria-hidden="true" /> : <PencilLine aria-hidden="true" />}
+        </Button>
+        <Button variant="outline" onClick={() => save(true)} disabled={saving} title="Save, then print or save as PDF" aria-label="Save and print" className="shrink-0 max-sm:size-10 max-sm:px-0">
+          <Printer aria-hidden="true" />
+          <span className="max-sm:hidden">Save &amp; print</span>
+        </Button>
+        <Button onClick={() => save(false)} disabled={saving} title="Save (Ctrl/Cmd + S)" className="shrink-0 max-sm:h-10 max-sm:px-3">
+          <Save aria-hidden="true" />
+          {saving ? "Saving…" : "Save"}
+        </Button>
       </div>
 
-      <div className="grid flex-1 xl:grid-cols-[minmax(460px,540px)_minmax(0,1fr)]">
+      <div className="grid flex-1 xl:grid-cols-[minmax(620px,1.35fr)_minmax(0,1fr)]">
         <form
           aria-label="Document details"
           onSubmit={(event) => {
             event.preventDefault()
             save(false)
           }}
-          className={cn("grid content-start gap-4 border-border bg-background px-4 py-5 sm:px-6 xl:border-r", view === "preview" && "max-xl:hidden")}
+          className={cn("mx-auto grid w-full max-w-3xl content-start gap-4 border-border bg-background px-4 py-5 sm:px-6 xl:max-w-none xl:border-r xl:px-5", view === "preview" && "max-xl:hidden")}
         >
           <DocumentCard
             draft={draft}

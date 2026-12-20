@@ -10,7 +10,8 @@ import { Card, Skeleton } from "@/components/ui/card"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { formatDate, monthRange, toDateOnly } from "@/lib/dates"
+import { formatDate } from "@/lib/dates"
+import { PERIOD_KEYS, PERIODS, periodOf, type Period } from "@/lib/periods"
 import { formatGHS } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { APP_ROUTES } from "@/routes/paths"
@@ -28,14 +29,6 @@ const TYPES: Array<{ value: InvoiceType | ""; label: string }> = [
   { value: "PROFORMA", label: "Pro formas" },
 ]
 
-const PERIODS = {
-  any: { label: "Any time", range: () => ({ from: "", to: "" }) },
-  month: { label: "This month", range: () => monthRange(0) },
-  last: { label: "Last month", range: () => monthRange(-1) },
-  quarter: { label: "Last 3 months", range: () => ({ from: monthRange(-2).from, to: monthRange(0).to }) },
-  year: { label: "This year", range: () => ({ from: `${new Date().getFullYear()}-01-01`, to: toDateOnly(new Date()) }) },
-} as const
-type Period = keyof typeof PERIODS
 
 function readFilters(params: URLSearchParams): InvoiceFilters {
   const type = params.get("type")
@@ -103,10 +96,7 @@ export function HistoryPage() {
   const data = list.data
   const pageCount = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
   const hasFilters = Boolean(filters.search || filters.status || filters.from || filters.to)
-  const period = (Object.keys(PERIODS) as Period[]).find((key) => {
-    const range = PERIODS[key].range()
-    return range.from === (filters.from ?? "") && range.to === (filters.to ?? "")
-  })
+  const period = periodOf(filters.from, filters.to)
 
   const exportCsv = async () => {
     setExporting(true)
@@ -146,7 +136,7 @@ export function HistoryPage() {
 
       <Card className="grid gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <div role="group" aria-label="Document type" className="inline-flex rounded-xl border border-border bg-muted p-1">
+          <div role="group" aria-label="Document type" className="inline-flex rounded-xl border border-border bg-muted p-1 max-sm:w-full">
             {TYPES.map((type) => {
               const active = (filters.type ?? "") === type.value
               return (
@@ -156,7 +146,7 @@ export function HistoryPage() {
                   aria-pressed={active}
                   onClick={() => update({ type: type.value || undefined })}
                   className={cn(
-                    "h-8 rounded-lg px-3.5 text-[13px] font-bold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30",
+                    "h-8 rounded-lg px-3.5 text-[13px] font-bold outline-none transition-colors max-sm:h-10 max-sm:flex-1 focus-visible:ring-3 focus-visible:ring-ring/30",
                     active ? "bg-card text-brand-text shadow-card" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -198,7 +188,7 @@ export function HistoryPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(Object.keys(PERIODS) as Period[]).map((key) => (
+                {PERIOD_KEYS.map((key) => (
                   <SelectItem key={key} value={key}>
                     {PERIODS[key].label}
                   </SelectItem>
@@ -306,12 +296,12 @@ export function HistoryPage() {
   )
 }
 
-function SummaryStrip({ total, summary, loading }: { total?: number; summary?: { totalPesewas: number; paidPesewas: number; unpaidPesewas: number }; loading: boolean }) {
+function SummaryStrip({ total, summary, loading }: { total?: number; summary?: { totalPesewas: number; paidPesewas: number; unpaidPesewas: number; outstandingPesewas?: number }; loading: boolean }) {
   const cells = [
     { label: "Documents", value: total === undefined ? "" : String(total), tone: "" },
     { label: "Total value", value: summary ? formatGHS(summary.totalPesewas) : "", tone: "" },
     { label: "Paid", value: summary ? formatGHS(summary.paidPesewas) : "", tone: "text-success" },
-    { label: "Unpaid", value: summary ? formatGHS(summary.unpaidPesewas) : "", tone: "text-brand-text" },
+    { label: "Outstanding", value: summary ? formatGHS(summary.outstandingPesewas ?? summary.unpaidPesewas) : "", tone: "text-brand-text" },
   ]
   return (
     <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-4" style={{ gap: 1 }}>

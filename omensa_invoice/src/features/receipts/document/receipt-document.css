@@ -1,0 +1,442 @@
+/* The official receipt: A5 landscape (210 × 148 mm), half an A4 sheet, in the invoice's
+   letterhead. Always black on white paper, whatever the dashboard theme. Scoped to .omx-rc. */
+
+.omx-rc {
+  --doc-red: #c10b0b;
+  --doc-ink: #1a1a18;
+  font-family: "Montserrat", "Helvetica Neue", Arial, system-ui, sans-serif;
+  color: var(--doc-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.omx-rc *,
+.omx-rc *::before,
+.omx-rc *::after {
+  box-sizing: border-box;
+}
+
+.omx-rc .rc-sheet {
+  width: 210mm;
+  height: 148mm;
+  background: #fff;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 8.4pt;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.omx-rc.on-screen .rc-sheet {
+  box-shadow: 0 2px 6px rgb(0 0 0 / 8%), 0 12px 40px rgb(0 0 0 / 12%);
+}
+
+.omx-rc .rc-top {
+  height: 2.4mm;
+  flex: none;
+  background: linear-gradient(90deg, var(--doc-red) 0 72%, var(--doc-ink) 72% 100%);
+}
+
+.omx-rc .rc-body {
+  flex: 1;
+  min-height: 0;
+  padding: 6.5mm 12mm 4.5mm;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.omx-rc .rc-foot {
+  height: 7.5mm;
+  flex: none;
+  background: var(--doc-red);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12mm;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.omx-rc .rc-foot .kind {
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.omx-rc .k {
+  display: block;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 6pt;
+  color: var(--doc-red);
+  margin-bottom: 0.8mm;
+}
+
+/* Header: the invoice's letterhead, a size smaller. */
+.omx-rc .rc-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6mm;
+}
+
+.omx-rc .rc-brand {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  min-width: 0;
+}
+
+.omx-rc .rc-logo {
+  width: 26mm;
+  height: auto;
+  display: block;
+  color: var(--doc-ink);
+  flex: none;
+}
+
+.omx-rc .rc-tag {
+  border-left: 0.35mm solid #e3e0dc;
+  padding-left: 4mm;
+}
+
+.omx-rc .rc-tagline {
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 6.6pt;
+  letter-spacing: 0.07em;
+  line-height: 1.4;
+  max-width: 54mm;
+}
+
+.omx-rc .rc-lines {
+  margin-top: 1.6mm;
+  font-weight: 800;
+  font-size: 7.4pt;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+}
+
+.omx-rc .rc-lines i {
+  font-style: normal;
+  color: var(--doc-red);
+  padding: 0 1.2mm;
+  font-weight: 600;
+}
+
+.omx-rc .rc-title {
+  text-align: right;
+  flex: none;
+}
+
+.omx-rc .rc-title .eyebrow {
+  font-weight: 800;
+  font-size: 7.4pt;
+  letter-spacing: 0.32em;
+  color: var(--doc-red);
+}
+
+.omx-rc .rc-title h1 {
+  margin: 0.6mm 0 0;
+  font-weight: 900;
+  font-size: 21pt;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+.omx-rc .rc-title .no {
+  margin-top: 2mm;
+  font-size: 7.4pt;
+  color: #6b6863;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.omx-rc .rc-title .no b {
+  color: var(--doc-red);
+  font-weight: 800;
+  font-size: 10.5pt;
+  letter-spacing: 0.06em;
+  margin-left: 1.4mm;
+}
+
+.omx-rc .rc-contact {
+  margin-top: 4mm;
+  padding: 2mm 0;
+  border-top: 0.45mm solid var(--doc-ink);
+  border-bottom: 0.3mm solid #e3e0dc;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6mm 5mm;
+  font-size: 6.6pt;
+  color: #3b3936;
+}
+
+.omx-rc .rc-contact b {
+  color: var(--doc-red);
+  font-weight: 800;
+  font-size: 5.8pt;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  margin-right: 1.4mm;
+}
+
+/* The receipt itself: lines on the left, the money on the right. */
+.omx-rc .rc-main {
+  margin-top: 4.5mm;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62mm;
+  gap: 7mm;
+  align-items: start;
+}
+
+.omx-rc .rc-field {
+  padding-bottom: 2mm;
+  border-bottom: 0.25mm dashed #cfcac4;
+}
+
+.omx-rc .rc-field + .rc-field {
+  margin-top: 2.6mm;
+}
+
+.omx-rc .rc-field .v {
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.omx-rc .rc-field .v.name {
+  font-size: 12pt;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.omx-rc .rc-field .v.words {
+  font-style: italic;
+  font-size: 8.8pt;
+}
+
+.omx-rc .rc-field .sub {
+  color: #6b6863;
+  font-weight: 500;
+  font-size: 7.4pt;
+  margin-top: 0.6mm;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.omx-rc .rc-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6mm 4mm;
+  align-items: center;
+}
+
+.omx-rc .rc-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.4mm;
+  font-weight: 600;
+  color: #6b6863;
+  white-space: nowrap;
+}
+
+.omx-rc .rc-method .box {
+  width: 3.2mm;
+  height: 3.2mm;
+  border: 0.3mm solid #8a8680;
+  border-radius: 0.6mm;
+  display: inline-grid;
+  place-items: center;
+}
+
+.omx-rc .rc-method.on {
+  color: var(--doc-ink);
+  font-weight: 800;
+}
+
+.omx-rc .rc-method.on .box {
+  background: var(--doc-red);
+  border-color: var(--doc-red);
+}
+
+.omx-rc .rc-method.on .box::after {
+  content: "";
+  width: 1.5mm;
+  height: 0.8mm;
+  border-left: 0.35mm solid #fff;
+  border-bottom: 0.35mm solid #fff;
+  transform: translateY(-0.2mm) rotate(-45deg);
+}
+
+.omx-rc .rc-ref {
+  margin-top: 1.4mm;
+  font-size: 7.4pt;
+  color: #3b3936;
+}
+
+.omx-rc .rc-ref b {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.omx-rc .rc-amount {
+  background: var(--doc-ink);
+  color: #fff;
+  border-radius: 1.6mm 1.6mm 0 0;
+  padding: 3mm 4mm;
+}
+
+.omx-rc .rc-amount span {
+  display: block;
+  font-size: 6pt;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.omx-rc .rc-amount b {
+  display: block;
+  margin-top: 0.8mm;
+  font-size: 15pt;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.omx-rc .rc-ledger {
+  margin: 0;
+  background: #f6f5f3;
+  border-radius: 0 0 1.6mm 1.6mm;
+  padding: 2.6mm 4mm;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  row-gap: 1.2mm;
+  column-gap: 0;
+  font-size: 7.6pt;
+  font-variant-numeric: tabular-nums;
+}
+
+.omx-rc .rc-ledger dt {
+  color: #6b6863;
+  font-weight: 600;
+}
+
+.omx-rc .rc-ledger dd {
+  margin: 0;
+  padding-left: 3mm;
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.omx-rc .rc-ledger .bal {
+  margin-top: 0.8mm;
+  padding-top: 1.8mm;
+  border-top: 0.3mm solid #e3e0dc;
+  font-weight: 800;
+  color: var(--doc-ink);
+}
+
+.omx-rc .rc-ledger dd.bal {
+  color: var(--doc-red);
+  font-size: 9pt;
+}
+
+.omx-rc .rc-ledger dd.bal.clear {
+  color: #1e7f47;
+}
+
+.omx-rc .rc-sign {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr 62mm;
+  gap: 7mm;
+  align-items: end;
+}
+
+.omx-rc .rc-note {
+  font-size: 6.8pt;
+  color: #6b6863;
+  font-style: italic;
+}
+
+.omx-rc .rc-sig {
+  height: 9mm;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.omx-rc .rc-sig img {
+  max-height: 9mm;
+  max-width: 46mm;
+}
+
+.omx-rc .rc-sline {
+  border-top: 0.3mm solid var(--doc-ink);
+  padding-top: 1.2mm;
+  display: flex;
+  justify-content: space-between;
+  gap: 3mm;
+  font-size: 7.2pt;
+}
+
+.omx-rc .rc-sline b {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.omx-rc .rc-sline span {
+  color: #8a8680;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.omx-rc .rc-stamp {
+  position: absolute;
+  right: 80mm;
+  bottom: 21mm;
+  transform: rotate(-10deg);
+  border: 0.7mm solid #1e7f47;
+  color: #1e7f47;
+  border-radius: 1.8mm;
+  padding: 0.8mm 4mm;
+  opacity: 0.8;
+  pointer-events: none;
+  font-weight: 900;
+  font-size: 15pt;
+  letter-spacing: 0.18em;
+  line-height: 1.1;
+  text-indent: 0.18em;
+  white-space: nowrap;
+}
+
+.omx-rc .rc-stamp.void {
+  border-color: var(--doc-red);
+  color: var(--doc-red);
+  font-size: 22pt;
+  bottom: 38mm;
+}
+
+@media print {
+  .omx-rc .rc-sheet {
+    box-shadow: none !important;
+  }
+
+  .omx-rc * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

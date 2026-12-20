@@ -1,4 +1,4 @@
-import { CheckCircle2, Copy, Eye, MoreHorizontal, Pencil, Printer, RotateCcw } from "lucide-react"
+import { CheckCircle2, Copy, Eye, HandCoins, MoreHorizontal, Pencil, Printer, RotateCcw } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { errorMessage } from "@/api/errors"
@@ -49,6 +49,11 @@ export function InvoiceRowMenu({ invoice }: { invoice: InvoiceSummary }) {
         {!isVoid ? (
           <>
             <DropdownMenuSeparator />
+            {invoice.type === "INVOICE" && invoice.status === "UNPAID" ? (
+              <DropdownMenuItem onSelect={() => navigate(`${APP_ROUTES.invoice(invoice.id)}?pay=1`)}>
+                <HandCoins aria-hidden="true" /> Record payment
+              </DropdownMenuItem>
+            ) : null}
             {invoice.status === "PAID" ? (
               <DropdownMenuItem disabled={status.isPending} onSelect={() => setStatus("UNPAID")}>
                 <RotateCcw aria-hidden="true" /> Mark unpaid

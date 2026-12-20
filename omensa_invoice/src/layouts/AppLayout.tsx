@@ -39,7 +39,7 @@ export function AppLayout() {
             <SidebarContent onNavigate={() => setMenuOpen(false)} />
           </SheetContent>
         </Sheet>
-        <Link to={APP_ROUTES.dashboard} aria-label="Omensa Invoicing, go to dashboard" className="rounded outline-none focus-visible:ring-3 focus-visible:ring-white/30">
+        <Link to={APP_ROUTES.dashboard} aria-label="Omensa Invoicing, go to dashboard" className="flex h-10 items-center rounded outline-none focus-visible:ring-3 focus-visible:ring-white/30">
           <OmensaLogo className="h-8 w-auto text-white" />
         </Link>
         <Link to={`${APP_ROUTES.newInvoice}?type=INVOICE`} className="ml-auto flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-[13px] font-bold outline-none hover:bg-brand-hover focus-visible:ring-3 focus-visible:ring-white/40">

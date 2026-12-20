@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { createPortal } from "react-dom"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { PrintCopy, ScaledPages } from "@/components/print/print"
+import { useFontsVersion } from "@/components/print/use-fonts-version"
 import { OmensaLogo } from "@/components/brand/OmensaLogo"
 import type { CompanySettings } from "@/features/settings"
 import { formatDate } from "@/lib/dates"
 import { amountInWords, formatCedis, formatQuantity } from "@/lib/money"
-import { cn } from "@/lib/utils"
 import type { InvoiceStatus, InvoiceType } from "../types"
 import "./invoice-document.css"
 
@@ -72,7 +72,7 @@ export function InvoiceDocument({ doc, settings, printable = false, className }:
       <ScaledPages className={className}>
         <div className="omx-doc on-screen">{sheets}</div>
       </ScaledPages>
-      {printable ? <PrintCopy>{sheets}</PrintCopy> : null}
+      {printable ? <PrintCopy className="omx-doc" pageSize="A4">{sheets}</PrintCopy> : null}
     </>
   )
 }
@@ -116,66 +116,6 @@ function paginate(root: HTMLElement, rowCount: number): PageLayout[] {
   page.tail = true
   pages.push(page)
   return pages
-}
-
-// Re-measure once web fonts arrive: Montserrat is wider than the fallback.
-function useFontsVersion() {
-  const [version, setVersion] = useState(0)
-  useEffect(() => {
-    if (!document.fonts) return
-    let alive = true
-    const bump = () => alive && setVersion((v) => v + 1)
-    void document.fonts.ready.then(bump)
-    document.fonts.addEventListener?.("loadingdone", bump)
-    return () => {
-      alive = false
-      document.fonts.removeEventListener?.("loadingdone", bump)
-    }
-  }, [])
-  return version
-}
-
-/** Shrinks the 210mm-wide sheets to the width available, keeping the layout exactly as printed. */
-function ScaledPages({ children, className }: { children: ReactNode; className?: string }) {
-  const outerRef = useRef<HTMLDivElement>(null)
-  const innerRef = useRef<HTMLDivElement>(null)
-  const [box, setBox] = useState({ scale: 1, width: 0, height: 0 })
-
-  useLayoutEffect(() => {
-    const outer = outerRef.current
-    const inner = innerRef.current
-    if (!outer || !inner) return
-    const fit = () => {
-      const width = inner.offsetWidth
-      if (!width || !outer.clientWidth) return
-      const scale = Math.min(1, outer.clientWidth / width)
-      setBox({ scale, width: width * scale, height: inner.offsetHeight * scale })
-    }
-    // Observing reports the first size straight away, before the browser paints.
-    const observer = new ResizeObserver(fit)
-    observer.observe(outer)
-    observer.observe(inner)
-    return () => observer.disconnect()
-  }, [])
-
-  return (
-    <div ref={outerRef} className={cn("w-full min-w-0", className)}>
-      <div className="relative mx-auto" style={{ width: box.width || undefined, height: box.height || undefined }}>
-        <div ref={innerRef} className="absolute left-0 top-0 w-[210mm] origin-top-left" style={{ transform: `scale(${box.scale})` }}>
-          {children}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function PrintCopy({ children }: { children: ReactNode }) {
-  const [host] = useState(() => Object.assign(document.createElement("div"), { id: "print-root" }))
-  useEffect(() => {
-    document.body.appendChild(host)
-    return () => host.remove()
-  }, [host])
-  return createPortal(<div className="omx-doc">{children}</div>, host)
 }
 
 /* ---------------------------------------------------------------- the sheet */

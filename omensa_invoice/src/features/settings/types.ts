@@ -29,6 +29,7 @@ export const settingsSchema = z.object({
   footerMessage: z.string().nullable(),
   nextInvoiceNumber: z.number(),
   nextInvoiceNumberFormatted: z.string(),
+  nextReceiptNumberFormatted: z.string().optional(),
   defaultAuthorisedBy: z.object({ id: z.string(), name: z.string() }).nullable(),
   paymentAccounts: z.array(paymentAccountSchema),
 })

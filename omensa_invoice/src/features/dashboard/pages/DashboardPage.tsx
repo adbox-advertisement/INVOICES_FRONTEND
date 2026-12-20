@@ -69,7 +69,7 @@ export function DashboardPage() {
         />
         <StatTile
           label="Outstanding"
-          value={invoices.data ? formatGHSCompact(invoices.data.summary.unpaidPesewas) : undefined}
+          value={invoices.data ? formatGHSCompact(invoices.data.summary.outstandingPesewas ?? invoices.data.summary.unpaidPesewas) : undefined}
           detail={awaiting.data ? `${awaiting.data.total} unpaid invoice${awaiting.data.total === 1 ? "" : "s"}` : undefined}
           to={`${APP_ROUTES.history}?type=INVOICE&status=UNPAID`}
         />
@@ -104,7 +104,7 @@ export function DashboardPage() {
               <h2 className="text-base font-extrabold">Awaiting payment</h2>
               <p className="text-xs text-muted-foreground">Unpaid invoices, newest first</p>
             </div>
-            <Link to={`${APP_ROUTES.history}?type=INVOICE&status=UNPAID`} className="text-xs font-bold text-brand-text hover:underline">
+            <Link to={`${APP_ROUTES.history}?type=INVOICE&status=UNPAID`} className="-my-2 inline-flex min-h-10 items-center text-xs font-bold text-brand-text hover:underline">
               View all
             </Link>
           </div>
@@ -138,7 +138,7 @@ export function DashboardPage() {
             <h2 className="text-base font-extrabold">Recent documents</h2>
             <p className="text-xs text-muted-foreground">Invoices and pro formas, newest number first</p>
           </div>
-          <Link to={APP_ROUTES.history} className="inline-flex items-center gap-1 text-xs font-bold text-brand-text hover:underline">
+          <Link to={APP_ROUTES.history} className="-my-2 inline-flex min-h-10 items-center gap-1 text-xs font-bold text-brand-text hover:underline">
             Open register <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
         </div>
@@ -200,7 +200,7 @@ function Hero({ name, nextNumber }: { name?: string; nextNumber?: string }) {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="e.g. 0001534, Samasila, gasket"
+              placeholder="e.g. 0001534, Ghana Water Company Limited, gasket"
               className="h-11 w-full rounded-xl border-0 bg-white pl-10 pr-3 text-sm font-semibold text-[#1a1a18] outline-none placeholder:font-medium placeholder:text-[#8a8680] focus-visible:ring-3 focus-visible:ring-white/50"
             />
           </label>
