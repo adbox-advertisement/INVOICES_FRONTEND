@@ -1,0 +1,586 @@
+/* The A4 invoice, as Omensa-Invoice.html printed it ("Invoice 0001534 - Samasila.pdf").
+   Always black on white paper, whatever the dashboard theme. Scoped to .omx-doc. */
+
+.omx-doc {
+  --doc-red: #c10b0b;
+  --doc-ink: #1a1a18;
+  font-family: "Montserrat", "Helvetica Neue", Arial, system-ui, sans-serif;
+  color: var(--doc-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.omx-doc *,
+.omx-doc *::before,
+.omx-doc *::after {
+  box-sizing: border-box;
+}
+
+.omx-doc .sheet {
+  width: 210mm;
+  height: 297mm;
+  background: #fff;
+  color: var(--doc-ink);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 8.6pt;
+  line-height: 1.42;
+  font-weight: 500;
+}
+
+.omx-doc.on-screen .sheet {
+  box-shadow: 0 2px 6px rgb(0 0 0 / 8%), 0 12px 40px rgb(0 0 0 / 12%);
+}
+
+.omx-doc .sheet + .sheet {
+  margin-top: 10mm;
+}
+
+.omx-doc .sh-top {
+  height: 2.6mm;
+  flex: none;
+  background: linear-gradient(90deg, var(--doc-red) 0 72%, var(--doc-ink) 72% 100%);
+}
+
+.omx-doc .sh-body {
+  flex: 1;
+  min-height: 0;
+  padding: 10mm 14mm 6mm;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.omx-doc .sh-foot {
+  height: 9mm;
+  flex: none;
+  background: var(--doc-red);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6mm;
+  padding: 0 14mm;
+  font-size: 7.4pt;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.omx-doc .sh-foot .pg {
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.omx-doc .k {
+  display: block;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 6.3pt;
+  color: var(--doc-red);
+  margin-bottom: 1mm;
+}
+
+.omx-doc .first {
+  display: flow-root;
+}
+
+.omx-doc .hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8mm;
+}
+
+.omx-doc .hd-brand {
+  display: flex;
+  align-items: center;
+  gap: 5mm;
+  min-width: 0;
+}
+
+.omx-doc .hd-logo {
+  width: 33mm;
+  height: auto;
+  display: block;
+  color: var(--doc-ink);
+  flex: none;
+}
+
+.omx-doc .hd-tag {
+  border-left: 0.35mm solid #e3e0dc;
+  padding-left: 5mm;
+}
+
+.omx-doc .co-tag {
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--doc-ink);
+  font-size: 7.3pt;
+  letter-spacing: 0.07em;
+  line-height: 1.4;
+  max-width: 58mm;
+}
+
+.omx-doc .co-lines {
+  margin-top: 2.2mm;
+  font-weight: 800;
+  font-size: 8.2pt;
+  letter-spacing: 0.09em;
+  color: var(--doc-ink);
+  white-space: nowrap;
+}
+
+.omx-doc .co-lines i {
+  font-style: normal;
+  color: var(--doc-red);
+  padding: 0 1.4mm;
+  font-weight: 600;
+}
+
+.omx-doc .hd-title {
+  text-align: right;
+  flex: none;
+}
+
+.omx-doc .hd-title .eyebrow {
+  font-weight: 800;
+  font-size: 8pt;
+  letter-spacing: 0.32em;
+  color: var(--doc-red);
+  margin-bottom: 1mm;
+}
+
+.omx-doc .hd-title h1 {
+  font-weight: 900;
+  font-size: 26pt;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  margin: 0;
+  color: var(--doc-ink);
+}
+
+.omx-doc .hd-title .no {
+  margin-top: 2.6mm;
+  font-size: 8pt;
+  color: #6b6863;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.omx-doc .hd-title .no b {
+  color: var(--doc-red);
+  font-weight: 800;
+  font-size: 11.5pt;
+  letter-spacing: 0.06em;
+  margin-left: 1.5mm;
+}
+
+.omx-doc .strip {
+  margin-top: 6mm;
+  padding: 3.2mm 0;
+  border-top: 0.45mm solid var(--doc-ink);
+  border-bottom: 0.3mm solid #e3e0dc;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.05fr;
+  gap: 6mm;
+  font-size: 7.3pt;
+  color: #3b3936;
+  line-height: 1.45;
+}
+
+.omx-doc .phones {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 3.2mm;
+}
+
+.omx-doc .phones span {
+  white-space: nowrap;
+}
+
+.omx-doc .parties {
+  margin-top: 6mm;
+  display: grid;
+  grid-template-columns: 1fr 70mm;
+  gap: 8mm;
+  align-items: stretch;
+  position: relative;
+}
+
+.omx-doc .billto {
+  padding-top: 1mm;
+  min-width: 0;
+}
+
+.omx-doc .billto .name {
+  font-size: 13pt;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-top: 1.2mm;
+  word-break: break-word;
+}
+
+.omx-doc .billto .placeholder {
+  color: #b5b0aa;
+}
+
+.omx-doc .billto .line {
+  color: #3b3936;
+  margin-top: 1mm;
+  white-space: pre-line;
+}
+
+.omx-doc .billto .line .lb {
+  color: #8a8680;
+  font-weight: 600;
+  margin-right: 1.5mm;
+}
+
+.omx-doc .meta {
+  background: #f6f5f3;
+  border-radius: 1.6mm;
+  padding: 3.4mm 4mm;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  row-gap: 1.5mm;
+  column-gap: 4mm;
+  align-content: start;
+  margin: 0;
+}
+
+.omx-doc .meta dt {
+  color: #6b6863;
+  font-weight: 600;
+}
+
+.omx-doc .meta dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+}
+
+.omx-doc .meta .due {
+  grid-column: 1 / -1;
+  margin-top: 1.2mm;
+  padding-top: 2.4mm;
+  border-top: 0.3mm solid #e3e0dc;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.omx-doc .meta .due span {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 6.8pt;
+  color: var(--doc-ink);
+}
+
+.omx-doc .meta .due b {
+  font-size: 13pt;
+  font-weight: 900;
+  color: var(--doc-red);
+  font-variant-numeric: tabular-nums;
+}
+
+.omx-doc .stamp {
+  position: absolute;
+  right: 84mm;
+  top: 50%;
+  transform: translateY(-50%) rotate(-12deg);
+  border: 0.8mm solid #1e7f47;
+  color: #1e7f47;
+  border-radius: 2mm;
+  padding: 1mm 4.5mm;
+  opacity: 0.8;
+  pointer-events: none;
+  font-weight: 900;
+  font-size: 20pt;
+  letter-spacing: 0.22em;
+  line-height: 1.1;
+  text-indent: 0.22em;
+}
+
+.omx-doc .stamp.void {
+  border-color: var(--doc-red);
+  color: var(--doc-red);
+}
+
+.omx-doc .items {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6mm;
+  table-layout: fixed;
+}
+
+.omx-doc .hd-cont + .items {
+  margin-top: 5mm;
+}
+
+.omx-doc .items th {
+  background: var(--doc-ink);
+  color: #fff;
+  font-size: 6.8pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 2.5mm 3mm;
+  text-align: left;
+}
+
+.omx-doc .items td {
+  padding: 2.4mm 3mm;
+  border-bottom: 0.25mm solid #ece9e5;
+  vertical-align: top;
+  font-size: 8.8pt;
+  overflow-wrap: break-word;
+}
+
+.omx-doc .items tbody tr:nth-child(even) td {
+  background: #faf9f8;
+}
+
+.omx-doc .items .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.omx-doc .items td.idx {
+  color: #8a8680;
+  font-weight: 600;
+}
+
+.omx-doc .items td.amt {
+  font-weight: 700;
+}
+
+.omx-doc .items td.none {
+  text-align: center;
+  color: #8a8680;
+  font-style: italic;
+  padding: 8mm 0;
+}
+
+.omx-doc .sum {
+  margin-top: 5mm;
+  display: grid;
+  grid-template-columns: 1fr 72mm;
+  gap: 8mm;
+  align-items: start;
+}
+
+.omx-doc .words {
+  font-weight: 600;
+  font-style: italic;
+  font-size: 8.8pt;
+  line-height: 1.45;
+}
+
+.omx-doc .notes {
+  margin-top: 3.5mm;
+  white-space: pre-line;
+  color: #3b3936;
+}
+
+.omx-doc .totals {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.omx-doc .totals th {
+  text-align: left;
+  font-weight: 600;
+  color: #5e5b57;
+  padding: 1.7mm 3mm;
+}
+
+.omx-doc .totals td {
+  text-align: right;
+  font-weight: 700;
+  padding: 1.7mm 3mm;
+  white-space: nowrap;
+}
+
+.omx-doc .totals tr + tr th,
+.omx-doc .totals tr + tr td {
+  border-top: 0.25mm solid #ece9e5;
+}
+
+.omx-doc .totals .grand th,
+.omx-doc .totals .grand td {
+  background: var(--doc-red);
+  color: #fff;
+  font-weight: 800;
+  font-size: 10.5pt;
+  padding: 2.8mm 3mm;
+  border: 0;
+}
+
+.omx-doc .totals .grand th {
+  font-size: 8.4pt;
+  letter-spacing: 0.06em;
+}
+
+.omx-doc .tail {
+  margin-top: auto;
+  padding-top: 6mm;
+}
+
+.omx-doc .lower {
+  display: grid;
+  grid-template-columns: 1fr 58mm;
+  gap: 8mm;
+  align-items: end;
+}
+
+.omx-doc .pay {
+  border: 0.3mm solid #e3e0dc;
+  border-radius: 1.6mm;
+  padding: 3.2mm 4mm 2.6mm;
+}
+
+.omx-doc .pay table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 7.3pt;
+  margin-top: 0.5mm;
+}
+
+.omx-doc .pay th {
+  font-size: 6pt;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #8a8680;
+  text-align: left;
+  font-weight: 700;
+  padding: 0 2mm 1mm 0;
+}
+
+.omx-doc .pay td {
+  padding: 1.15mm 2mm 1.15mm 0;
+  border-top: 0.25mm solid #f0edea;
+  vertical-align: top;
+}
+
+.omx-doc .pay td:first-child {
+  font-weight: 700;
+}
+
+.omx-doc .pay td.acc {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding-right: 0;
+}
+
+.omx-doc .signs {
+  display: grid;
+  gap: 6mm;
+}
+
+.omx-doc .sign .sig {
+  height: 11mm;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.omx-doc .sign .sig img {
+  max-height: 11mm;
+  max-width: 50mm;
+}
+
+.omx-doc .sign .sline {
+  border-top: 0.3mm solid var(--doc-ink);
+  padding-top: 1.3mm;
+  display: flex;
+  justify-content: space-between;
+  gap: 3mm;
+  font-size: 7.3pt;
+}
+
+.omx-doc .sign .sline b {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.omx-doc .sign .sline span {
+  color: #8a8680;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.omx-doc .validity {
+  margin-top: 5mm;
+  text-align: center;
+  font-size: 7pt;
+  color: #6b6863;
+  font-style: italic;
+}
+
+.omx-doc .hd-cont {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 3.5mm;
+  border-bottom: 0.45mm solid var(--doc-ink);
+}
+
+.omx-doc .hd-cont svg {
+  width: 24mm;
+  height: auto;
+  color: var(--doc-ink);
+}
+
+.omx-doc .hd-cont .r {
+  text-align: right;
+  font-size: 8pt;
+  color: #6b6863;
+  font-weight: 600;
+}
+
+.omx-doc .hd-cont .r b {
+  display: block;
+  color: var(--doc-ink);
+  font-size: 10pt;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* Off-screen copy used to measure where pages break. */
+.omx-doc.measure {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media print {
+  .omx-doc .sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .omx-doc .sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .omx-doc * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
