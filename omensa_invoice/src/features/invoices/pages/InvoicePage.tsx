@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/input"
 import { useCurrentUser } from "@/features/auth"
 import { METHOD_LABEL, RecordPaymentDialog, useReceipts } from "@/features/receipts"
 import { useSettings } from "@/features/settings"
+import { ShareOnWhatsApp } from "@/features/sharing"
 import { formatDate, formatDateTime, today } from "@/lib/dates"
 import { formatGHS } from "@/lib/money"
 import { usePrintTitle } from "@/lib/use-print-title"
@@ -142,6 +143,8 @@ function InvoiceView({ invoice, settings }: { invoice: Invoice; settings: NonNul
               </Link>
             </Button>
           ) : null}
+          {/* Received money changes the message ("still due"), so it counts as a new version. */}
+          <ShareOnWhatsApp kind="invoices" id={invoice.id} version={`${invoice.updatedAt}-${invoice.receivedPesewas}`} />
           <Button onClick={() => window.print()}>
             <Printer aria-hidden="true" /> Print / PDF
           </Button>

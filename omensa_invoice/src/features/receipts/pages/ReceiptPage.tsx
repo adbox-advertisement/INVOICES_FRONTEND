@@ -12,6 +12,7 @@ import { Field } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/input"
 import { useCurrentUser } from "@/features/auth"
 import { useSettings, type CompanySettings } from "@/features/settings"
+import { ShareOnWhatsApp } from "@/features/sharing"
 import { formatDate, formatDateTime } from "@/lib/dates"
 import { formatGHS } from "@/lib/money"
 import { usePrintTitle } from "@/lib/use-print-title"
@@ -109,6 +110,8 @@ function ReceiptView({ receipt, settings }: { receipt: Receipt; settings: Compan
               <Ban aria-hidden="true" /> Void
             </Button>
           ) : null}
+          {/* A receipt never changes once issued, except by being voided. */}
+          <ShareOnWhatsApp kind="receipts" id={receipt.id} version={receipt.status} />
           <Button onClick={() => window.print()}>
             <Printer aria-hidden="true" /> Print / PDF
           </Button>

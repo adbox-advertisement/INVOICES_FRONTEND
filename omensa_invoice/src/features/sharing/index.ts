@@ -1,0 +1,1 @@
+export { ShareOnWhatsApp } from "./ShareOnWhatsApp"
