@@ -2,14 +2,16 @@ import { useCallback, useSyncExternalStore } from "react"
 
 export type ThemeChoice = "light" | "dark" | "system"
 const KEY = "omensa-theme"
+/** Light unless someone picks Dark or Match device in the account menu. */
+const DEFAULT_THEME: ThemeChoice = "light"
 const listeners = new Set<() => void>()
 
 function stored(): ThemeChoice {
   try {
     const value = localStorage.getItem(KEY)
-    return value === "light" || value === "dark" ? value : "system"
+    return value === "light" || value === "dark" || value === "system" ? value : DEFAULT_THEME
   } catch {
-    return "system"
+    return DEFAULT_THEME
   }
 }
 
@@ -36,7 +38,7 @@ export function useTheme() {
   )
   const setChoice = useCallback((next: ThemeChoice) => {
     try {
-      if (next === "system") localStorage.removeItem(KEY)
+      if (next === DEFAULT_THEME) localStorage.removeItem(KEY)
       else localStorage.setItem(KEY, next)
     } catch {
       /* Not remembered, but still applied. */
