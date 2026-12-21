@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react"
-import { type KeyboardEvent, type ReactNode } from "react"
+import { Fragment, type KeyboardEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Field, SectionLabel } from "@/components/ui/field"
@@ -244,15 +244,28 @@ export function ItemsCard({ draft, change, problemField }: { draft: Draft; chang
 
 export function TotalsCard({ draft, change, taxLabel, problemField }: { draft: Draft; change: Change; taxLabel: string; problemField: string | null }) {
   const totals = draftTotals(draft)
-  const taxRate = parseFloat(draft.taxRate) || 0
+  const rates = draft.taxes.map((tax) => `${tax.name} ${formatQuantity(tax.ratePercent)}%`).join(" + ")
   return (
     <EditorCard title="Totals">
       <div className="grid grid-cols-2 gap-3">
         <Field label="Discount (GH₵)">
           <Input id="doc-discount" inputMode="decimal" value={draft.discount} placeholder="0.00" aria-invalid={invalid(problemField, "doc-discount")} onChange={(event) => change((d) => ({ ...d, discount: event.target.value.replace(/[^\d.]/g, "") }))} className="tabular-nums" />
         </Field>
-        <Field label={`${taxLabel} rate (%)`}>
-          <Input id="doc-tax" inputMode="decimal" value={draft.taxRate} placeholder="0" aria-invalid={invalid(problemField, "doc-tax")} onChange={(event) => change((d) => ({ ...d, taxRate: event.target.value.replace(/[^\d.]/g, "") }))} className="tabular-nums" />
+        <Field label="VAT" hint={draft.taxes.length ? rates : "No taxes are set up"}>
+          <button
+            id="doc-vat"
+            type="button"
+            role="switch"
+            aria-checked={draft.chargeVat}
+            disabled={!draft.taxes.length}
+            onClick={() => change((d) => ({ ...d, chargeVat: !d.chargeVat }))}
+            className="flex h-10 items-center gap-2.5 rounded-lg border border-input bg-card px-3 text-left text-sm font-semibold outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/15 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span aria-hidden="true" className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", draft.chargeVat ? "bg-brand" : "bg-border")}>
+              <span className={cn("absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform", draft.chargeVat && "translate-x-4")} />
+            </span>
+            {draft.chargeVat ? "Charge VAT" : "No VAT"}
+          </button>
         </Field>
       </div>
       <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 border-t border-border pt-3 text-sm tabular-nums">
@@ -264,11 +277,25 @@ export function TotalsCard({ draft, change, taxLabel, problemField }: { draft: D
             <dd className="text-right font-bold">− {formatCedis(totals.discount)}</dd>
           </>
         ) : null}
-        <dt className="font-semibold text-muted-foreground">
-          {taxLabel}
-          {taxRate ? ` (${formatQuantity(taxRate)}%)` : ""}
-        </dt>
-        <dd className="text-right font-bold">{formatCedis(totals.tax)}</dd>
+        {totals.taxes.length ? (
+          <>
+            <dt className="font-semibold text-muted-foreground">Total excluding tax</dt>
+            <dd className="text-right font-bold">{formatCedis(totals.taxable)}</dd>
+            {totals.taxes.map((tax) => (
+              <Fragment key={tax.code}>
+                <dt className="font-semibold text-muted-foreground">
+                  {tax.name} ({formatQuantity(tax.ratePercent)}%)
+                </dt>
+                <dd className="text-right font-bold">{formatCedis(tax.amountPesewas)}</dd>
+              </Fragment>
+            ))}
+          </>
+        ) : (
+          <>
+            <dt className="font-semibold text-muted-foreground">{taxLabel}</dt>
+            <dd className="text-right font-bold">—</dd>
+          </>
+        )}
         <dt className="mt-1 text-base font-extrabold text-brand-text">Total</dt>
         <dd className="mt-1 text-right text-base font-black text-brand-text">{formatGHS(totals.total)}</dd>
       </dl>

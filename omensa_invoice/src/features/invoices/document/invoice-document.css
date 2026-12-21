@@ -375,6 +375,11 @@
   align-items: start;
 }
 
+/* Room for "GETFund (2.5% on 1,234,567.00)" on one line, as the PDF has (invoice-pdf.ts). */
+.omx-doc .sum.with-taxes {
+  grid-template-columns: 1fr 86mm;
+}
+
 .omx-doc .words {
   font-weight: 600;
   font-style: italic;

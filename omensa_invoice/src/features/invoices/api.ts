@@ -1,4 +1,5 @@
 import { api } from "@/api/client"
+import { saveDownload } from "@/lib/download"
 import {
   invoiceEventSchema,
   invoicePageSchema,
@@ -61,12 +62,5 @@ export async function voidInvoice(id: string, reason: string | null) {
 /** The register as CSV, with the same filters as the list. Fetched with the sign-in header, then saved. */
 export async function downloadInvoiceCsv(filters: InvoiceFilters) {
   const response = await api.get<Blob>("/invoices/export.csv", { params: params(filters), responseType: "blob" })
-  const disposition = String(response.headers["content-disposition"] ?? "")
-  const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? "omensa-invoice-register.csv"
-  const url = URL.createObjectURL(response.data)
-  const link = Object.assign(document.createElement("a"), { href: url, download: name })
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1500)
+  saveDownload(response, "omensa-invoice-register.csv")
 }

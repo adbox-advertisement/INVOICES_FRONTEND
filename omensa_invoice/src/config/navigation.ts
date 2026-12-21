@@ -1,4 +1,4 @@
-import { Clock3, FileStack, FileText, HandCoins, LayoutDashboard, PenLine, ReceiptText, type LucideIcon } from "lucide-react"
+import { Clock3, FileStack, FileText, HandCoins, Landmark, LayoutDashboard, PenLine, ReceiptText, type LucideIcon } from "lucide-react"
 import { APP_ROUTES } from "@/routes/paths"
 
 export interface NavItem {
@@ -24,6 +24,10 @@ export const NAV_SECTIONS: Array<{ title?: string; items: NavItem[] }> = [
       { label: "Awaiting payment", to: `${APP_ROUTES.history}?type=INVOICE&status=UNPAID`, icon: Clock3, filters: { type: "INVOICE", status: "UNPAID" } },
       { label: "Receipts", to: APP_ROUTES.receipts, icon: HandCoins, section: APP_ROUTES.receipts },
     ],
+  },
+  {
+    title: "Reports",
+    items: [{ label: "VAT returns", to: APP_ROUTES.vat, icon: Landmark, section: APP_ROUTES.vat }],
   },
   {
     title: "Admin",

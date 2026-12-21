@@ -1,5 +1,5 @@
 import { addDays, today } from "@/lib/dates"
-import { cedisToPesewas, computeTotals } from "@/lib/money"
+import { cedisToPesewas, computeTotals, type TaxLine, type TaxRate } from "@/lib/money"
 import type { DocumentData } from "../document/InvoiceDocument"
 import type { Invoice, InvoiceInput, InvoiceStatus, InvoiceType } from "../types"
 
@@ -29,7 +29,10 @@ export interface Draft {
   customer: { id?: string; name: string; phone: string; address: string }
   items: DraftItem[]
   discount: string
-  taxRate: string
+  /** "Charge VAT": adds `taxes`, each on the value before tax. */
+  chargeVat: boolean
+  /** What it adds: the company's taxes, or for an edit those it was issued with. */
+  taxes: TaxRate[]
   notes: string
   prepared: DraftSignatory
   authorised: DraftSignatory
@@ -58,7 +61,8 @@ export function blankDraft(options: {
   type: InvoiceType
   me: { id: string; name: string } | null
   defaultAuthoriser: { id: string; name: string } | null
-  defaultTaxRate: number
+  chargeVat: boolean
+  taxes: TaxRate[]
 }): Draft {
   return {
     type: options.type,
@@ -68,7 +72,8 @@ export function blankDraft(options: {
     customer: { name: "", phone: "", address: "" },
     items: [newItem()],
     discount: "",
-    taxRate: options.defaultTaxRate ? String(options.defaultTaxRate) : "",
+    chargeVat: options.chargeVat,
+    taxes: options.taxes,
     notes: "",
     prepared: signatory(options.me),
     authorised: signatory(options.defaultAuthoriser),
@@ -83,13 +88,14 @@ export function draftFromSource(source: Invoice, base: Draft, type: InvoiceType)
     customer: { id: source.customerId, name: source.billTo.name, phone: source.billTo.phone ?? "", address: source.billTo.address ?? "" },
     items: source.items.map((item) => newItem({ description: item.description, quantity: String(item.quantity), price: fromPesewas(item.unitPricePesewas) })),
     discount: fromPesewas(source.discountPesewas),
-    taxRate: source.taxRate ? String(source.taxRate) : "",
+    // A new document, so today's taxes (base's), whatever the source was issued with.
+    chargeVat: source.chargeVat,
     notes: source.notes ?? "",
     sourceId: source.id,
   }
 }
 
-export function draftFromInvoice(invoice: Invoice): Draft {
+export function draftFromInvoice(invoice: Invoice, companyTaxes: TaxRate[]): Draft {
   const linked = (who: Invoice["preparedBy"]): DraftSignatory => ({
     id: who?.userId ?? null,
     name: who?.name ?? "",
@@ -104,7 +110,9 @@ export function draftFromInvoice(invoice: Invoice): Draft {
     customer: { id: invoice.customerId, name: invoice.billTo.name, phone: invoice.billTo.phone ?? "", address: invoice.billTo.address ?? "" },
     items: invoice.items.map((item) => newItem({ description: item.description, quantity: String(item.quantity), price: fromPesewas(item.unitPricePesewas) })),
     discount: fromPesewas(invoice.discountPesewas),
-    taxRate: invoice.taxRate ? String(invoice.taxRate) : "",
+    chargeVat: invoice.chargeVat,
+    // As issued; switched on for the first time, today's.
+    taxes: invoice.taxes.length ? invoice.taxes.map(({ code, name, ratePercent }) => ({ code, name, ratePercent })) : companyTaxes,
     notes: invoice.notes ?? "",
     prepared: linked(invoice.preparedBy),
     authorised: linked(invoice.authorisedBy),
@@ -130,7 +138,7 @@ export function filledItems(draft: Draft) {
 
 export function draftTotals(draft: Draft) {
   const items = filledItems(draft).map((item) => ({ quantity: num(item.quantity), unitPricePesewas: cedisToPesewas(item.price) }))
-  return computeTotals(items, cedisToPesewas(draft.discount), num(draft.taxRate))
+  return computeTotals(items, cedisToPesewas(draft.discount), draft.chargeVat ? draft.taxes : [])
 }
 
 const decimals = (value: string) => (value.split(".")[1] ?? "").length
@@ -156,8 +164,6 @@ export function validateDraft(draft: Draft): DraftProblem | null {
     if (!(num(item.quantity) > 0) || decimals(item.quantity) > 3) return { message: `Item ${position} needs a quantity above 0 (up to 3 decimals).`, field: `item-qty-${item.key}` }
     if (num(item.price) < 0 || decimals(item.price) > 2) return { message: `Item ${position}'s price can have at most 2 decimals.`, field: `item-price-${item.key}` }
   }
-  const tax = num(draft.taxRate)
-  if (tax < 0 || tax > 100 || decimals(draft.taxRate) > 2) return { message: "The tax rate must be between 0 and 100%.", field: "doc-tax" }
   if (decimals(draft.discount) > 2) return { message: "The discount can have at most 2 decimals.", field: "doc-discount" }
   return null
 }
@@ -184,7 +190,7 @@ export function draftToInput(draft: Draft, mode: { kind: "create" } | { kind: "e
       unitPricePesewas: cedisToPesewas(item.price),
     })),
     discountPesewas: cedisToPesewas(draft.discount),
-    taxRate: num(draft.taxRate),
+    chargeVat: draft.chargeVat,
     notes: draft.notes.trim() || null,
     ...sign(draft.prepared, "prepared"),
     ...sign(draft.authorised, "authorised"),
@@ -220,8 +226,9 @@ export function draftToDocument(
     })),
     subtotalPesewas: totals.subtotal,
     discountPesewas: totals.discount,
+    totalExcludingTaxPesewas: totals.taxable,
     taxLabel: context.taxLabel,
-    taxRate: num(draft.taxRate),
+    taxes: totals.taxes satisfies TaxLine[],
     taxPesewas: totals.tax,
     totalPesewas: totals.total,
     notes: draft.notes.trim() || null,

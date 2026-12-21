@@ -23,7 +23,12 @@ export const settingsSchema = z.object({
   phones: z.array(z.string()),
   email: z.string().nullable(),
   taxLabel: z.string(),
+  /** Unused since the taxes became lines (below). */
   defaultTaxRate: z.number(),
+  /** Whether new invoices start with "Charge VAT" on. */
+  chargeVatByDefault: z.boolean().default(false),
+  /** What "Charge VAT" adds, in print order, each on the value before tax. */
+  taxes: z.array(z.object({ code: z.string(), name: z.string(), ratePercent: z.number() })).default([]),
   proformaValidityDays: z.number(),
   validityNote: z.string().nullable(),
   footerMessage: z.string().nullable(),

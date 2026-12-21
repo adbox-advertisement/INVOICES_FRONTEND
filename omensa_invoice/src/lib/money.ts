@@ -40,24 +40,48 @@ export function lineAmount(quantityValue: number, unitPricePesewas: number) {
   return Math.round(quantityValue * unitPricePesewas)
 }
 
+/** A tax "Charge VAT" adds, as GET /settings lists them: GETFund 2.5%, NHIL 2.5%, VAT 15%. */
+export interface TaxRate {
+  code: string
+  name: string
+  ratePercent: number
+}
+
+/** "GETFund (2.5% on 2,000.00)": 50.00. */
+export interface TaxLine extends TaxRate {
+  basePesewas: number
+  amountPesewas: number
+}
+
 export interface Totals {
   lines: number[]
   subtotal: number
   discount: number
+  /** "Total excluding tax": the subtotal less the discount, what each tax is on. */
+  taxable: number
+  taxes: TaxLine[]
   tax: number
   total: number
+}
+
+/** `rate`% of `pesewas`, half a pesewa up, in whole numbers so it matches the server exactly. */
+function percentOf(pesewas: number, rate: number) {
+  return Math.floor((pesewas * Math.round(rate * 100) + 5000) / 10000)
 }
 
 export function computeTotals(
   items: Array<{ quantity: number; unitPricePesewas: number }>,
   discountPesewas: number,
-  taxRate: number,
+  taxes: TaxRate[],
 ): Totals {
   const lines = items.map((item) => lineAmount(item.quantity, item.unitPricePesewas))
   const subtotal = lines.reduce((sum, amount) => sum + amount, 0)
   const discount = Math.min(discountPesewas, subtotal)
-  const tax = Math.round(((subtotal - discount) * taxRate) / 100)
-  return { lines, subtotal, discount, tax, total: subtotal - discount + tax }
+  const taxable = subtotal - discount
+  // Each on the value before tax and rounded on its own, as the server and GRA do.
+  const taxLines = taxes.map((tax) => ({ ...tax, basePesewas: taxable, amountPesewas: percentOf(taxable, tax.ratePercent) }))
+  const tax = taxLines.reduce((sum, line) => sum + line.amountPesewas, 0)
+  return { lines, subtotal, discount, taxable, taxes: taxLines, tax, total: taxable + tax }
 }
 
 const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"]

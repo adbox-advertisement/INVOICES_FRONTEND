@@ -4,7 +4,7 @@ import { useFontsVersion } from "@/components/print/use-fonts-version"
 import { OmensaLogo } from "@/components/brand/OmensaLogo"
 import type { CompanySettings } from "@/features/settings"
 import { formatDate } from "@/lib/dates"
-import { amountInWords, formatCedis, formatQuantity } from "@/lib/money"
+import { amountInWords, formatCedis, formatQuantity, type TaxLine } from "@/lib/money"
 import type { InvoiceStatus, InvoiceType } from "../types"
 import "./invoice-document.css"
 
@@ -19,8 +19,12 @@ export interface DocumentData {
   items: Array<{ description: string; quantity: number; unitPricePesewas: number; amountPesewas: number }>
   subtotalPesewas: number
   discountPesewas: number
+  /** "Total excluding tax". */
+  totalExcludingTaxPesewas: number
+  /** Printed when there are no tax lines: "VAT —". */
   taxLabel: string
-  taxRate: number
+  /** GETFund, NHIL and VAT, each with its rate and what it is on; none without VAT. */
+  taxes: TaxLine[]
   taxPesewas: number
   totalPesewas: number
   notes: string | null
@@ -335,7 +339,7 @@ function NoItemsRow({ marker = false }: { marker?: boolean }) {
 
 function SumBlock({ doc }: { doc: DocumentData }) {
   return (
-    <div className="sum">
+    <div className={doc.taxes.length ? "sum with-taxes" : "sum"}>
       <div>
         <span className="k">Amount in words</span>
         <div className="words">{amountInWords(doc.totalPesewas)}</div>
@@ -358,13 +362,30 @@ function SumBlock({ doc }: { doc: DocumentData }) {
               <td>− {formatCedis(doc.discountPesewas)}</td>
             </tr>
           ) : null}
-          <tr>
-            <th>
-              {doc.taxLabel || "VAT"}
-              {doc.taxRate ? ` (${formatQuantity(doc.taxRate)}%)` : ""}
-            </th>
-            <td>{doc.taxRate ? formatCedis(doc.taxPesewas) : "—"}</td>
-          </tr>
+          {doc.taxes.length ? (
+            <>
+              <tr>
+                <th>Total excluding tax</th>
+                <td>{formatCedis(doc.totalExcludingTaxPesewas)}</td>
+              </tr>
+              {doc.taxes.map((tax) => (
+                <tr key={tax.code}>
+                  <th>
+                    {tax.name}{" "}
+                    <span style={{ whiteSpace: "nowrap" }}>
+                      ({formatQuantity(tax.ratePercent)}% on {formatCedis(tax.basePesewas)})
+                    </span>
+                  </th>
+                  <td>{formatCedis(tax.amountPesewas)}</td>
+                </tr>
+              ))}
+            </>
+          ) : (
+            <tr>
+              <th>{doc.taxLabel || "VAT"}</th>
+              <td>—</td>
+            </tr>
+          )}
           <tr className="grand">
             <th>TOTAL (GH₵)</th>
             <td>{formatCedis(doc.totalPesewas)}</td>

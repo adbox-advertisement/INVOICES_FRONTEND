@@ -35,7 +35,7 @@ export function NewInvoicePage() {
   if (failed) return <LoadError error={failed} />
   if (!settings.data || !user.data || (fromId && !source.data)) return <PageLoading />
 
-  const base = blankDraft({ type, me: user.data, defaultAuthoriser: settings.data.defaultAuthorisedBy, defaultTaxRate: settings.data.defaultTaxRate })
+  const base = blankDraft({ type, me: user.data, defaultAuthoriser: settings.data.defaultAuthorisedBy, chargeVat: settings.data.chargeVatByDefault, taxes: settings.data.taxes })
   const initial = source.data ? draftFromSource(source.data, base, type) : base
   // Keyed so switching between "new invoice" and "new pro forma" in the sidebar starts afresh.
   return <InvoiceEditor key={`${type}-${fromId ?? "blank"}`} initial={initial} settings={settings.data} source={source.data} />
@@ -62,7 +62,7 @@ export function EditInvoicePage() {
       </div>
     )
   }
-  return <InvoiceEditor key={invoice.data.updatedAt} initial={draftFromInvoice(invoice.data)} settings={settings.data} existing={invoice.data} />
+  return <InvoiceEditor key={invoice.data.updatedAt} initial={draftFromInvoice(invoice.data, settings.data.taxes)} settings={settings.data} existing={invoice.data} />
 }
 
 function LoadError({ error }: { error: unknown }) {

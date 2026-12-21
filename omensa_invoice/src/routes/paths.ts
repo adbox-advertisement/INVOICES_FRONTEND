@@ -8,5 +8,6 @@ export const APP_ROUTES = {
   editInvoice: (id: string) => `/invoices/${id}/edit`,
   receipts: "/receipts",
   staff: "/staff",
+  vat: "/vat",
   receipt: (id: string) => `/receipts/${id}`,
 } as const

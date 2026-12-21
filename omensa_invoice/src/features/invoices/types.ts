@@ -22,7 +22,12 @@ const common = {
   billTo: z.object({ name: z.string(), phone: z.string().nullable(), address: z.string().nullable() }),
   subtotalPesewas: z.number(),
   discountPesewas: z.number(),
+  /** "Total excluding tax": what any taxes are on. */
+  totalExcludingTaxPesewas: z.number().optional(),
+  /** Saved with VAT: GETFund, NHIL and VAT lines. */
+  chargeVat: z.boolean().default(false),
   taxLabel: z.string(),
+  /** The tax lines' rates added up (20 with VAT). */
   taxRate: z.number(),
   taxPesewas: z.number(),
   totalPesewas: z.number(),
@@ -41,8 +46,19 @@ const signatorySchema = z
   .object({ userId: z.string().nullable(), name: z.string().nullable(), signature: z.string().nullable() })
   .nullable()
 
+/** "GETFund (2.5% on 2,000.00)": 50.00. */
+export const taxLineSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  ratePercent: z.number(),
+  basePesewas: z.number(),
+  amountPesewas: z.number(),
+})
+
 export const invoiceSchema = z.object({
   ...common,
+  /** As issued, in print order; none without VAT. */
+  taxes: z.array(taxLineSchema).default([]),
   items: z.array(
     z.object({
       position: z.number(),
@@ -115,7 +131,8 @@ export interface InvoiceInput {
   customer: { id?: string; name: string; phone: string | null; address: string | null }
   items: Array<{ description: string; quantity: number; unitPricePesewas: number }>
   discountPesewas: number
-  taxRate: number
+  /** Adds the company's taxes to a new invoice; an edit keeps those it was issued with. */
+  chargeVat: boolean
   notes: string | null
   preparedById?: string | null
   preparedByName?: string | null

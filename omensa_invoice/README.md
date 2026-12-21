@@ -23,9 +23,16 @@ npm install
 npm run dev                # http://localhost:5173
 ```
 
-The dev server sends `/api` to `http://localhost:3000`. To use another server, set
-`OMENSA_API_PROXY_TARGET` in `.env.local`; for a production build served apart from the API, set
-`VITE_API_URL` (see `.env.example`).
+Local and live are kept apart by Vite's modes:
+
+| | Env file | API | Database |
+| --- | --- | --- | --- |
+| `npm run dev` | `.env.development` (`VITE_APP_ENV=local`) | `/api/v1`, passed to `http://localhost:3000` | your local one |
+| `npm run build`, Vercel | `.env.production` (`VITE_APP_ENV=production`) | `https://api.omensalimited.com/api/v1` | the live one |
+
+Both files are committed (nothing in them is secret). Anywhere but the live site, a **LOCAL** badge
+shows in the corner. To point the dev server at another backend, set `OMENSA_API_PROXY_TARGET` in
+`.env.development.local` (git-ignored).
 
 | Command | What it does |
 | --- | --- |
@@ -58,6 +65,12 @@ The dev server sends `/api` to `http://localhost:3000`. To use another server, s
   on A5 (half an A4 sheet) in the invoice's letterhead. The invoice is marked paid once its
   receipts cover it. The register searches receipt and invoice numbers, customers and references,
   with the total received; admins can void a receipt.
+- **VAT**: a "Charge VAT" switch on each invoice (off unless the company default says otherwise)
+  adds GETFund 2.5%, NHIL 2.5% and VAT 15%, each on the value before tax, and the document
+  prints them line by line after "Total excluding tax". **VAT returns** (`/vat`) adds up each
+  month by the date invoices carry, with what's due to GRA and by when (the last working day of
+  the next month), the invoices behind each month, and a CSV for the accountant. Pro formas and
+  void invoices don't count.
 - **Staff & signatures** (`/staff`, admins): add staff, correct their details, upload or replace
   each person's signature (a photo or scan is cropped, cleaned to a transparent background and
   sized for the backend), and choose who authorises new invoices. Someone who only signs can be
@@ -73,7 +86,7 @@ The dev server sends `/api` to `http://localhost:3000`. To use another server, s
 - Layered data flow, as in the AdBox dashboard: axios client (`src/api`) → feature `api.ts`
   (responses checked with zod) → TanStack Query hooks (`hooks.ts`) → pages and components.
 - Feature folders under `src/features/` (`auth`, `dashboard`, `invoices`, `receipts`,
-  `catalogue`, `settings`), each exporting its public pieces from `index.ts`. Shared UI is in
+  `vat`, `catalogue`, `settings`), each exporting its public pieces from `index.ts`. Shared UI is in
   `src/components/ui`, the shell in `src/components/layout` and `src/layouts`.
 - The printed documents are `src/features/invoices/document/` (A4) and
   `src/features/receipts/document/` (A5 landscape); `src/components/print/` scales their preview
